@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Alarmour</string>
+    <string name="add_alarm">New alarm</string>
+    <string name="add_group">New group</string>
+    <string name="no_alarms_on">No alarms on</string>
+    <string name="rings_in">Rings in %1$s</string>
+    <string name="empty_list">No alarms yet.\nTap \"New alarm\" to add one, or \"New group\" to make a group you can switch on and off as a whole.</string>
+    <string name="ungrouped">Ungrouped</string>
+    <string name="group_is_off">Group is off</string>
+    <string name="group_switch_desc">Turn group %1$s on or off</string>
+    <plurals name="alarm_count">
+        <item quantity="one">%d alarm</item>
+        <item quantity="other">%d alarms</item>
+    </plurals>
+    <string name="perm_notifications">Notifications are off, so alarms cannot ring. Tap to turn them on.</string>
+    <string name="perm_full_screen">Allow full-screen alerts so alarms appear over the lock screen. Tap to allow.</string>
+
+    <string name="new_group">New group</string>
+    <string name="edit_group">Rename group</string>
+    <string name="group_name_hint">Group name, e.g. Weekday mornings</string>
+    <string name="group_default_name">Group</string>
+    <string name="delete_group">Delete</string>
+    <string name="delete_group_title">Delete \"%1$s\"?</string>
+    <string name="delete_group_message">The group\'s alarms are kept and become ungrouped.</string>
+
+    <string name="new_alarm">New alarm</string>
+    <string name="edit_alarm">Edit alarm</string>
+    <string name="label_hint">Label (optional)</string>
+    <string name="repeat">Repeat (none = ring once)</string>
+    <string name="group">Group</string>
+    <string name="no_group">No group</string>
+    <string name="to_turn_off">To turn it off</string>
+    <string name="mode_basic">Basic</string>
+    <string name="mode_math">Math problems</string>
+    <string name="mode_sequence">Tap sequence</string>
+    <string name="mode_basic_long">Basic: tap Dismiss (Snooze allowed)</string>
+    <string name="mode_math_long">Math: solve problems in a row</string>
+    <string name="mode_sequence_long">Sequence: watch blocks light up, tap them back</string>
+    <string name="difficulty">Difficulty</string>
+    <string name="difficulty_easy">Easy</string>
+    <string name="difficulty_medium">Medium</string>
+    <string name="difficulty_hard">Hard</string>
+    <string name="preview">Try it</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="delete_alarm_message">Delete this alarm?</string>
+    <string name="saved_group_off">Saved. Its group is off, so it won\'t ring until the group is on.</string>
+    <string name="once">Once</string>
+    <string name="every_day">Every day</string>
+    <string name="weekdays">Weekdays</string>
+    <string name="weekends">Weekends</string>
+    <string name="day_mon">M</string>
+    <string name="day_tue">T</string>
+    <string name="day_wed">W</string>
+    <string name="day_thu">T</string>
+    <string name="day_fri">F</string>
+    <string name="day_sat">S</string>
+    <string name="day_sun">S</string>
+    <string name="day_mon_desc">Monday</string>
+    <string name="day_tue_desc">Tuesday</string>
+    <string name="day_wed_desc">Wednesday</string>
+    <string name="day_thu_desc">Thursday</string>
+    <string name="day_fri_desc">Friday</string>
+    <string name="day_sat_desc">Saturday</string>
+    <string name="day_sun_desc">Sunday</string>
+
+    <string name="preview_label">Preview: no sound</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="snooze">Snooze 10 min</string>
+    <string name="math_progress">Problem %1$d of %2$d</string>
+    <string name="math_problem">%1$s = ?</string>
+    <string name="math_answer_hint">Answer</string>
+    <string name="math_submit">Check</string>
+    <string name="math_wrong">Wrong. Here is a new one.</string>
+    <string name="sequence_watch">Watch the blocks…</string>
+    <string name="sequence_your_turn">Your turn: tap them in the same order</string>
+    <string name="sequence_wrong">Wrong block. New sequence, watch again…</string>
+    <string name="sequence_progress">%1$d / %2$d</string>
+    <string name="block_desc">Block %1$d</string>
+
+    <string name="channel_alarms">Ringing alarms</string>
+    <string name="ring_tap_to_dismiss">Tap to dismiss</string>
+    <string name="ring_solve_math">Solve the math problems to turn it off</string>
+    <string name="ring_repeat_sequence">Repeat the block sequence to turn it off</string>
+    <string name="missed_title">Alarm stopped</string>
+    <string name="missed_text">It rang for 30 minutes without being turned off.</string>
+</resources>

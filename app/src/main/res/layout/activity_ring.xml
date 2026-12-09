@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        android:id="@+id/ring_time"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:gravity="center"
+        android:textColor="@color/ring_text"
+        android:textSize="72sp" />
+
+    <TextView
+        android:id="@+id/ring_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/ring_muted"
+        android:textSize="20sp" />
+
+    <!-- Basic -->
+    <LinearLayout
+        android:id="@+id/basic_panel"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="bottom"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/snooze"
+            style="@style/RingButton"
+            android:text="@string/snooze" />
+
+        <Button
+            android:id="@+id/dismiss"
+            style="@style/RingButton"
+            android:backgroundTint="@color/accent"
+            android:text="@string/dismiss"
+            android:textColor="#FFFFFF" />
+    </LinearLayout>
+
+    <!-- Math -->
+    <LinearLayout
+        android:id="@+id/math_panel"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="32dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/math_progress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/ring_muted"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/math_problem"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textColor="@color/ring_text"
+            android:textSize="44sp" />
+
+        <EditText
+            android:id="@+id/math_answer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:autofillHints=""
+            android:gravity="center"
+            android:hint="@string/math_answer_hint"
+            android:imeOptions="actionDone"
+            android:inputType="numberSigned"
+            android:maxLength="7"
+            android:minHeight="56dp"
+            android:textColor="@color/ring_text"
+            android:textColorHint="@color/ring_muted"
+            android:textSize="32sp" />
+
+        <TextView
+            android:id="@+id/math_feedback"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/block_lit"
+            android:visibility="invisible" />
+
+        <Button
+            android:id="@+id/math_submit"
+            style="@style/RingButton"
+            android:backgroundTint="@color/accent"
+            android:text="@string/math_submit"
+            android:textColor="#FFFFFF" />
+    </LinearLayout>
+
+    <!-- Sequence -->
+    <LinearLayout
+        android:id="@+id/sequence_panel"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="24dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/sequence_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/ring_text"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/sequence_progress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/ring_muted"
+            android:textSize="16sp" />
+
+        <GridLayout
+            android:id="@+id/sequence_grid"
+            tools:ignore="NestedWeights"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="16dp"
+            android:layout_weight="1"
+            android:useDefaultMargins="false" />
+    </LinearLayout>
+</LinearLayout>

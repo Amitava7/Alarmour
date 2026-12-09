@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DeviceDefault follows Samsung One UI's own look, light or dark with the system. -->
+    <style name="Theme.Alarmour" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorPrimary">@color/accent</item>
+    </style>
+
+    <style name="Theme.Alarmour.Ring" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@color/ring_bg</item>
+        <item name="android:statusBarColor">@color/ring_bg</item>
+        <item name="android:navigationBarColor">@color/ring_bg</item>
+    </style>
+</resources>

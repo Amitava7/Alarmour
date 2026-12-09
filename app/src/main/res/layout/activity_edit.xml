@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+<ScrollView
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_padding">
+
+        <TimePicker
+            android:id="@+id/time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:timePickerMode="spinner" />
+
+        <EditText
+            android:id="@+id/label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:autofillHints=""
+            android:hint="@string/label_hint"
+            android:inputType="textCapSentences"
+            android:maxLength="40"
+            android:minHeight="48dp" />
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="@string/repeat" />
+
+        <LinearLayout
+            android:id="@+id/days"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+        <CheckBox android:id="@+id/day_mon" style="@style/DayBox" android:contentDescription="@string/day_mon_desc" android:text="@string/day_mon" />
+        <CheckBox android:id="@+id/day_tue" style="@style/DayBox" android:contentDescription="@string/day_tue_desc" android:text="@string/day_tue" />
+        <CheckBox android:id="@+id/day_wed" style="@style/DayBox" android:contentDescription="@string/day_wed_desc" android:text="@string/day_wed" />
+        <CheckBox android:id="@+id/day_thu" style="@style/DayBox" android:contentDescription="@string/day_thu_desc" android:text="@string/day_thu" />
+        <CheckBox android:id="@+id/day_fri" style="@style/DayBox" android:contentDescription="@string/day_fri_desc" android:text="@string/day_fri" />
+        <CheckBox android:id="@+id/day_sat" style="@style/DayBox" android:contentDescription="@string/day_sat_desc" android:text="@string/day_sat" />
+        <CheckBox android:id="@+id/day_sun" style="@style/DayBox" android:contentDescription="@string/day_sun_desc" android:text="@string/day_sun" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/SectionTitle"
+            android:labelFor="@id/group"
+            android:text="@string/group" />
+
+        <Spinner
+            android:id="@+id/group"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="@string/to_turn_off" />
+
+        <RadioGroup
+            android:id="@+id/mode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <RadioButton
+                android:id="@+id/mode_basic"
+                style="@style/Choice"
+                android:text="@string/mode_basic_long" />
+
+            <RadioButton
+                android:id="@+id/mode_math"
+                style="@style/Choice"
+                android:text="@string/mode_math_long" />
+
+            <RadioButton
+                android:id="@+id/mode_sequence"
+                style="@style/Choice"
+                android:text="@string/mode_sequence_long" />
+        </RadioGroup>
+
+        <LinearLayout
+            android:id="@+id/difficulty_block"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/SectionTitle"
+                android:text="@string/difficulty" />
+
+            <RadioGroup
+                android:id="@+id/difficulty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/difficulty_easy"
+                    style="@style/Choice"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/difficulty_easy" />
+
+                <RadioButton
+                    android:id="@+id/difficulty_medium"
+                    style="@style/Choice"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/difficulty_medium" />
+
+                <RadioButton
+                    android:id="@+id/difficulty_hard"
+                    style="@style/Choice"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/difficulty_hard" />
+            </RadioGroup>
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/preview"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_gravity="end"
+            android:layout_marginTop="8dp"
+            android:text="@string/preview" />
+    </LinearLayout>
+</ScrollView>
+
+    <LinearLayout
+        style="?android:attr/buttonBarStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="12dp">
+
+        <Button
+            android:id="@+id/cancel"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:text="@string/cancel" />
+
+        <Button
+            android:id="@+id/delete"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:text="@string/delete" />
+
+        <Button
+            android:id="@+id/save"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:backgroundTint="@color/accent"
+            android:text="@string/save"
+            android:textColor="#FFFFFF" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,42 @@
+package com.alarmour.challenge
+
+import com.alarmour.model.Difficulty
+import kotlin.random.Random
+
+data class MathProblem(val text: String, val answer: Int)
+
+/**
+ * Arithmetic problems that need an awake brain. The number of problems to solve
+ * in a row grows with difficulty.
+ */
+object MathChallenge {
+    fun problemCount(difficulty: Difficulty): Int = when (difficulty) {
+        Difficulty.EASY -> 1
+        Difficulty.MEDIUM -> 2
+        Difficulty.HARD -> 3
+    }
+
+    fun generate(difficulty: Difficulty, random: Random = Random.Default): MathProblem = when (difficulty) {
+        Difficulty.EASY -> {
+            val a = random.nextInt(10, 50)
+            val b = random.nextInt(10, 50)
+            MathProblem("$a + $b", a + b)
+        }
+        Difficulty.MEDIUM -> {
+            val a = random.nextInt(12, 30)
+            val b = random.nextInt(3, 10)
+            val c = random.nextInt(10, 100)
+            MathProblem("$a × $b + $c", a * b + c)
+        }
+        Difficulty.HARD -> {
+            val a = random.nextInt(12, 40)
+            val b = random.nextInt(12, 30)
+            val c = random.nextInt(100, 500)
+            MathProblem("$a × $b − $c", a * b - c)
+        }
+    }
+
+    /** Accepts surrounding spaces and a leading minus; anything non-numeric is wrong. */
+    fun check(problem: MathProblem, input: String): Boolean =
+        input.trim().replace('−', '-').toIntOrNull() == problem.answer
+}
