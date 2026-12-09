@@ -22,10 +22,10 @@ class ChallengeTest {
         }
     }
 
-    @Test fun mathCountsGrowWithDifficulty() {
-        assertEquals(1, MathChallenge.problemCount(Difficulty.EASY))
-        assertEquals(2, MathChallenge.problemCount(Difficulty.MEDIUM))
-        assertEquals(3, MathChallenge.problemCount(Difficulty.HARD))
+    @Test fun legacyCountsMatchVersion011() {
+        assertEquals(1, MathChallenge.legacyProblemCount(Difficulty.EASY))
+        assertEquals(2, MathChallenge.legacyProblemCount(Difficulty.MEDIUM))
+        assertEquals(3, MathChallenge.legacyProblemCount(Difficulty.HARD))
     }
 
     @Test fun mathCheckIsLenientOnFormatOnly() {

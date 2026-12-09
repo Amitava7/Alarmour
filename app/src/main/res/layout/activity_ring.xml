@@ -141,4 +141,15 @@
             android:layout_weight="1"
             android:useDefaultMargins="false" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/ring_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:text="@string/ring_paused_hint"
+        android:textColor="@color/ring_muted"
+        android:textSize="14sp"
+        android:visibility="gone" />
 </LinearLayout>

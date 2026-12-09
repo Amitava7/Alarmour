@@ -9,6 +9,12 @@ import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.NumberPicker
+import android.widget.SeekBar
+import android.widget.TextView
+import android.os.Handler
+import android.os.Looper
+import com.alarmour.alarm.AlarmSound
 import android.widget.RadioGroup
 import android.widget.Spinner
 import android.widget.TimePicker
@@ -24,6 +30,7 @@ import java.time.ZonedDateTime
 
 /** Create or edit one alarm. */
 class EditAlarmActivity : Activity() {
+    private val handler = Handler(Looper.getMainLooper())
     private lateinit var time: TimePicker
     private lateinit var label: EditText
     private lateinit var dayBoxes: List<CheckBox>
@@ -31,6 +38,12 @@ class EditAlarmActivity : Activity() {
     private lateinit var mode: RadioGroup
     private lateinit var difficulty: RadioGroup
     private lateinit var difficultyBlock: View
+    private lateinit var problemsBlock: View
+    private lateinit var problems: NumberPicker
+    private lateinit var volume: SeekBar
+    private lateinit var volumeLabel: TextView
+    private var sample: AlarmSound? = null
+    private val stopSample = Runnable { releaseSample() }
     private var existing: Alarm? = null
     private var groupIds: List<Int?> = emptyList()
 
@@ -43,6 +56,23 @@ class EditAlarmActivity : Activity() {
         mode = findViewById(R.id.mode)
         difficulty = findViewById(R.id.difficulty)
         difficultyBlock = findViewById(R.id.difficulty_block)
+        problemsBlock = findViewById(R.id.problems_block)
+        problems = findViewById<NumberPicker>(R.id.problems).apply {
+            minValue = Alarm.MIN_MATH_PROBLEMS
+            maxValue = Alarm.MAX_MATH_PROBLEMS
+            value = Alarm.DEFAULT_MATH_PROBLEMS
+            wrapSelectorWheel = false
+        }
+        volumeLabel = findViewById(R.id.volume_label)
+        volume = findViewById<SeekBar>(R.id.volume).apply {
+            max = (Alarm.MAX_VOLUME - Alarm.MIN_VOLUME) / Alarm.VOLUME_STEP
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) = showVolume()
+                override fun onStartTrackingTouch(bar: SeekBar) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar) = playSample()
+            })
+        }
+        setVolume(Alarm.DEFAULT_VOLUME)
         val days = findViewById<LinearLayout>(R.id.days)
         dayBoxes = (0 until days.childCount).map { days.getChildAt(it) as CheckBox }
         time.setIs24HourView(DateFormat.is24HourFormat(this))
@@ -66,6 +96,8 @@ class EditAlarmActivity : Activity() {
             group.setSelection(groupIds.indexOf(a.groupId).coerceAtLeast(0))
             mode.check(modeIds.getValue(a.mode))
             difficulty.check(difficultyIds.getValue(a.difficulty))
+            problems.value = a.mathProblems
+            setVolume(a.volume)
         } else {
             title = getString(R.string.new_alarm)
             findViewById<View>(R.id.delete).visibility = View.GONE
@@ -85,12 +117,42 @@ class EditAlarmActivity : Activity() {
         findViewById<View>(R.id.cancel).setOnClickListener { finish() }
         findViewById<View>(R.id.delete).setOnClickListener { confirmDelete() }
         findViewById<View>(R.id.preview).setOnClickListener {
-            startActivity(RingActivity.previewIntent(this, selectedMode(), selectedDifficulty()))
+            startActivity(RingActivity.previewIntent(this, selectedMode(), selectedDifficulty(), problems.value))
         }
+    }
+
+    private fun selectedVolume(): Int = Alarm.MIN_VOLUME + volume.progress * Alarm.VOLUME_STEP
+
+    private fun setVolume(percent: Int) {
+        volume.progress = (percent - Alarm.MIN_VOLUME) / Alarm.VOLUME_STEP
+        showVolume()
+    }
+
+    private fun showVolume() {
+        volumeLabel.text = getString(R.string.volume_value, selectedVolume())
+    }
+
+    /** A short taste of the alarm at the chosen level. */
+    private fun playSample() {
+        releaseSample()
+        sample = AlarmSound(this, selectedVolume(), vibrate = false).also { it.start() }
+        handler.postDelayed(stopSample, 2_500)
+    }
+
+    private fun releaseSample() {
+        handler.removeCallbacks(stopSample)
+        sample?.release()
+        sample = null
+    }
+
+    override fun onPause() {
+        releaseSample()
+        super.onPause()
     }
 
     private fun updateDifficultyVisibility() {
         difficultyBlock.visibility = if (selectedMode() == DismissMode.BASIC) View.GONE else View.VISIBLE
+        problemsBlock.visibility = if (selectedMode() == DismissMode.MATH) View.VISIBLE else View.GONE
     }
 
     private fun selectedMode(): DismissMode =
@@ -114,6 +176,8 @@ class EditAlarmActivity : Activity() {
                 groupId = groupIds.getOrNull(group.selectedItemPosition),
                 mode = selectedMode(),
                 difficulty = selectedDifficulty(),
+                mathProblems = problems.value,
+                volume = selectedVolume(),
             )
             s.upsert(alarm)
         }

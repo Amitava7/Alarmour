@@ -38,7 +38,7 @@ object Format {
             Difficulty.MEDIUM -> context.getString(R.string.difficulty_medium)
             Difficulty.HARD -> context.getString(R.string.difficulty_hard)
         }
-        return "$mode ($level)"
+        return if (alarm.mode == DismissMode.MATH) "$mode ×${alarm.mathProblems} ($level)" else "$mode ($level)"
     }
 
     /** "Rings in 7 h 05 min" */

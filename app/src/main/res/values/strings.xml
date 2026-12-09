@@ -35,9 +35,12 @@
     <string name="mode_math">Math problems</string>
     <string name="mode_sequence">Tap sequence</string>
     <string name="mode_basic_long">Basic: tap Dismiss (Snooze allowed)</string>
-    <string name="mode_math_long">Math: solve problems in a row</string>
+    <string name="mode_math_long">Math: solve problems in a row (you pick how many)</string>
     <string name="mode_sequence_long">Sequence: watch blocks light up, tap them back</string>
     <string name="difficulty">Difficulty</string>
+    <string name="math_problem_count">Problems to solve in a row</string>
+    <string name="volume">Volume</string>
+    <string name="volume_value">Volume: %1$d%% (release to hear it)</string>
     <string name="difficulty_easy">Easy</string>
     <string name="difficulty_medium">Medium</string>
     <string name="difficulty_hard">Hard</string>
@@ -83,6 +86,7 @@
     <string name="channel_alarms">Ringing alarms</string>
     <string name="ring_tap_to_dismiss">Tap to dismiss</string>
     <string name="ring_solve_math">Solve the math problems to turn it off</string>
+    <string name="ring_paused_hint">Sound paused while you solve. It comes back after 30 s without a tap.</string>
     <string name="ring_repeat_sequence">Repeat the block sequence to turn it off</string>
     <string name="missed_title">Alarm stopped</string>
     <string name="missed_text">It rang for 30 minutes without being turned off.</string>

@@ -10,12 +10,21 @@ S24 Ultra**. Each alarm has its own way to turn it off:
 | Mode | How it stops | Difficulty |
 | --- | --- | --- |
 | **Basic** | Tap *Dismiss* (or *Snooze 10 min*) | — |
-| **Math** | Solve problems in a row. A wrong answer gives you a new problem | Easy: 1 × `a + b` · Medium: 2 × `a × b + c` · Hard: 3 × `a × b − c` |
+| **Math** | Solve 1–10 problems in a row (you choose how many per alarm, default 3). A wrong answer gives you a new problem | Easy: `a + b` · Medium: `a × b + c` · Hard: `a × b − c` |
 | **Sequence** | Watch blocks light up, then tap them in the same order. A wrong tap starts a new sequence | Easy: 3×3 grid, 4 steps · Medium: 3×3, 6 steps · Hard: 4×4, 8 steps |
 
 While a challenge alarm rings, Back does nothing and leaving the screen does not
-stop the sound. Only solving the challenge does. *Try it* on the edit screen runs
+stop the alarm. Only solving the challenge does. *Try it* on the edit screen runs
 a challenge silently so you can practise.
+
+**Quiet while you solve.** Any tap or keystroke on a challenge pauses the sound and
+vibration. After **30 seconds without a tap** (you may have dozed off) it rings again;
+every tap restarts the 30 seconds. Opening the challenge screen by itself does not
+pause it, and leaving the screen (Home, screen off) brings the sound back at once.
+
+**Volume per alarm.** Each alarm has its own volume, 10–100 % of the phone's maximum
+alarm volume. Release the slider to hear a 2.5-second sample. While an alarm rings,
+Alarmour sets the system alarm volume to that level and puts it back afterwards.
 
 **Groups.** Put alarms in a group (for example *Weekday mornings*) and the group's
 switch turns all of them on or off at once. Each alarm keeps its own switch: when the
@@ -30,7 +39,8 @@ its alarms, ungrouped.
 - **No battery use between alarms.** Alarms are armed with
   `AlarmManager.setAlarmClock()`, which fires exactly on time through Doze. Nothing runs
   in the background and there are no wake locks or polling. A foreground service exists
-  only while an alarm is ringing, and it gives up after 30 minutes.
+  only while an alarm is ringing, and it gives up after 30 minutes nobody spends
+  working on the challenge.
 - Alarms survive reboots, including before the first unlock (direct-boot aware), and
   time or time-zone changes.
 
@@ -84,11 +94,14 @@ Without signing secrets the release build is signed with your local debug key.
 ```
 
 - **Unit tests** (`app/src/test`): next-ring-time calculation (repeat days, week
-  wrap-around, daylight saving), group on/off rules, math and sequence challenges, and
-  storage round-trips.
+  wrap-around, daylight saving), group on/off rules, math and sequence challenges, the
+  30-second pause rule, volume mapping, and storage round-trips (including alarms saved
+  by older versions).
 - **End-to-end tests** (`app/src/androidTest`): arm a real alarm, wait for Android to
-  fire it, solve its math challenge through the UI and check the ringing stops. They
-  also check that a group's switch arms and disarms the system alarm.
+  fire it, then check through the UI that it rings at the alarm's volume, pauses while
+  you solve, rings again after 30 idle seconds, stops only after both of its math
+  problems, and restores the phone's volume. They also check that a group's switch
+  arms and disarms the system alarm.
 
 ## Project Structure
 
@@ -137,6 +150,7 @@ Every push to the default branch (or a manual *Run workflow*) replaces the
 - [x] Add a test suite and CI
 - [ ] Verify on a physical Galaxy S24 Ultra
 - [ ] Choose an alarm sound per alarm (it uses the system default alarm sound for now)
+- [x] Volume per alarm
 - [ ] Gradually increasing volume
 - [ ] Write user-facing documentation
 

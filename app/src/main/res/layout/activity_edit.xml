@@ -63,6 +63,17 @@
             android:layout_height="48dp" />
 
         <TextView
+            android:id="@+id/volume_label"
+            style="@style/SectionTitle"
+            android:labelFor="@id/volume"
+            android:text="@string/volume" />
+
+        <SeekBar
+            android:id="@+id/volume"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
+        <TextView
             style="@style/SectionTitle"
             android:text="@string/to_turn_off" />
 
@@ -124,6 +135,27 @@
                     android:layout_weight="1"
                     android:text="@string/difficulty_hard" />
             </RadioGroup>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/problems_block"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:labelFor="@id/problems"
+                android:text="@string/math_problem_count"
+                android:textAppearance="?android:attr/textAppearanceMedium" />
+
+            <NumberPicker
+                android:id="@+id/problems"
+                android:layout_width="wrap_content"
+                android:layout_height="120dp" />
         </LinearLayout>
 
         <Button

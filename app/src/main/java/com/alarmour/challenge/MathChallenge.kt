@@ -6,11 +6,12 @@ import kotlin.random.Random
 data class MathProblem(val text: String, val answer: Int)
 
 /**
- * Arithmetic problems that need an awake brain. The number of problems to solve
- * in a row grows with difficulty.
+ * Arithmetic problems that need an awake brain. Difficulty sets how hard each problem
+ * is; how many must be solved in a row is chosen per alarm.
  */
 object MathChallenge {
-    fun problemCount(difficulty: Difficulty): Int = when (difficulty) {
+    /** The count used by alarms saved before the count could be chosen (v0.1.1). */
+    fun legacyProblemCount(difficulty: Difficulty): Int = when (difficulty) {
         Difficulty.EASY -> 1
         Difficulty.MEDIUM -> 2
         Difficulty.HARD -> 3

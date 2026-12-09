@@ -8,17 +8,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
-import android.media.MediaPlayer
-import android.media.RingtoneManager
-import android.media.ToneGenerator
-import android.media.AudioManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.VibrationAttributes
-import android.os.VibrationEffect
-import android.os.VibratorManager
+import android.os.SystemClock
 import com.alarmour.R
 import com.alarmour.data.AlarmStore
 import com.alarmour.model.DismissMode
@@ -28,26 +21,43 @@ import com.alarmour.ui.RingActivity
  * Plays the alarm sound and vibration while an alarm rings, and owns the full-screen
  * notification that brings up [RingActivity]. It lives only while ringing; leaving the
  * challenge screen does not stop it, only solving the challenge (or snoozing a basic
- * alarm) does. It gives up after [MAX_RING_MS] so a phone left alone does not drain.
+ * alarm) does.
+ *
+ * While the user works on a challenge the sound pauses; after [QuietWindow.IDLE_MS]
+ * without a tap it comes back. It gives up after [MAX_RING_MS] of ringing without anyone
+ * working on it, so a phone left alone does not drain.
  */
 class RingService : Service() {
-    private var player: MediaPlayer? = null
-    private var tone: ToneGenerator? = null
     private val handler = Handler(Looper.getMainLooper())
-    private val timeout = Runnable { stopRinging(missed = true) }
+    private val timeout = Runnable { onTimeout() }
+    private val resumeSound = Runnable { updateQuiet() }
+    private val quiet = QuietWindow()
+    private var sound: AlarmSound? = null
     private var alarmId = -1
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action != ACTION_START && alarmId == -1) {
+            // A late message for a ringing that already ended.
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
             ACTION_START -> start(intent.getIntExtra(AlarmScheduler.EXTRA_ALARM_ID, -1))
             ACTION_DISMISS -> stopRinging(missed = false)
             ACTION_SNOOZE -> {
-                if (alarmId >= 0) AlarmScheduler.snooze(this, alarmId)
+                AlarmScheduler.snooze(this, alarmId)
                 stopRinging(missed = false)
             }
-            else -> stopSelf()
+            ACTION_INTERACT -> {
+                quiet.interact(SystemClock.elapsedRealtime())
+                updateQuiet()
+            }
+            ACTION_LEFT_SCREEN -> {
+                quiet.end()
+                updateQuiet()
+            }
         }
         return START_NOT_STICKY
     }
@@ -55,11 +65,13 @@ class RingService : Service() {
     private fun start(id: Int) {
         val alarm = AlarmStore.load(this).alarm(id)
         if (alarm == null) {
-            stopSelf()
+            if (alarmId == -1) stopSelf()
             return
         }
         // A new alarm while one rings replaces it.
-        stopOutputs()
+        sound?.release()
+        handler.removeCallbacks(resumeSound)
+        quiet.end()
         alarmId = id
         ringingAlarmId = id
         AlarmScheduler.cancelSnooze(this, id)
@@ -70,12 +82,36 @@ class RingService : Service() {
             buildNotification(alarm.label, alarm.mode),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED,
         )
-        startSound()
-        startVibration()
+        sound = AlarmSound(this, alarm.volume).also { it.start() }
+        paused = false
         handler.removeCallbacks(timeout)
         handler.postDelayed(timeout, MAX_RING_MS)
         // When the screen is on, a full-screen intent only shows a heads-up; open the challenge anyway.
         runCatching { startActivity(RingActivity.intent(this, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
+    /** Silence or sound the alarm according to the quiet window, and wake up when it ends. */
+    private fun updateQuiet() {
+        val s = sound ?: return
+        handler.removeCallbacks(resumeSound)
+        val wait = quiet.msUntilLoud(SystemClock.elapsedRealtime())
+        if (wait > 0) {
+            s.pause()
+            paused = true
+            handler.postDelayed(resumeSound, wait)
+        } else {
+            s.resume()
+            paused = false
+        }
+    }
+
+    private fun onTimeout() {
+        // Someone is still working on the challenge: give them more time.
+        if (quiet.isQuiet(SystemClock.elapsedRealtime())) {
+            handler.postDelayed(timeout, QuietWindow.IDLE_MS)
+        } else {
+            stopRinging(missed = true)
+        }
     }
 
     private fun buildNotification(label: String, mode: DismissMode): Notification {
@@ -101,58 +137,14 @@ class RingService : Service() {
             .build()
     }
 
-    private fun startSound() {
-        val attrs = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
-        val uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        player = try {
-            MediaPlayer().apply {
-                setAudioAttributes(attrs)
-                setDataSource(this@RingService, uri)
-                isLooping = true
-                prepare()
-                start()
-            }
-        } catch (e: Exception) {
-            // Before first unlock after a reboot, or with a missing ringtone, fall back to a beep.
-            tone = runCatching { ToneGenerator(AudioManager.STREAM_ALARM, 100) }.getOrNull()
-            beepLoop.run()
-            null
-        }
-    }
-
-    private val beepLoop: Runnable = object : Runnable {
-        override fun run() {
-            val gen = tone ?: return
-            gen.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 800)
-            handler.postDelayed(this, 1500)
-        }
-    }
-
-    private fun startVibration() {
-        val vibrator = getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
-        if (!vibrator.hasVibrator()) return
-        val effect = VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0)
-        vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
-    }
-
-    private fun stopOutputs() {
-        player?.run { runCatching { stop() }; release() }
-        player = null
-        handler.removeCallbacks(beepLoop)
-        tone?.release()
-        tone = null
-        getSystemService(VibratorManager::class.java)?.defaultVibrator?.cancel()
-    }
-
     private fun stopRinging(missed: Boolean) {
-        handler.removeCallbacks(timeout)
-        stopOutputs()
+        handler.removeCallbacksAndMessages(null)
+        sound?.release()
+        sound = null
         if (missed) postMissed()
+        alarmId = -1
         ringingAlarmId = -1
+        paused = false
         sendBroadcast(Intent(ACTION_STOPPED).setPackage(packageName))
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -170,8 +162,10 @@ class RingService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        stopOutputs()
+        sound?.release()
+        sound = null
         ringingAlarmId = -1
+        paused = false
         super.onDestroy()
     }
 
@@ -179,6 +173,8 @@ class RingService : Service() {
         const val ACTION_START = "com.alarmour.RING_START"
         const val ACTION_DISMISS = "com.alarmour.RING_DISMISS"
         const val ACTION_SNOOZE = "com.alarmour.RING_SNOOZE"
+        const val ACTION_INTERACT = "com.alarmour.RING_INTERACT"
+        const val ACTION_LEFT_SCREEN = "com.alarmour.RING_LEFT_SCREEN"
         /** Broadcast within the app when ringing stops, so an open challenge screen can close. */
         const val ACTION_STOPPED = "com.alarmour.RING_STOPPED"
         private const val CHANNEL_ID = "alarms"
@@ -191,17 +187,29 @@ class RingService : Service() {
         var ringingAlarmId: Int = -1
             private set
 
+        /** True while the sound is paused because the user is solving the challenge. */
+        @Volatile
+        var paused: Boolean = false
+            private set
+
         fun startIntent(context: Context, alarmId: Int): Intent =
             Intent(context, RingService::class.java).setAction(ACTION_START)
                 .putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
 
-        fun dismiss(context: Context) {
-            context.startService(Intent(context, RingService::class.java).setAction(ACTION_DISMISS))
+        private fun send(context: Context, action: String) {
+            if (ringingAlarmId == -1) return
+            context.startService(Intent(context, RingService::class.java).setAction(action))
         }
 
-        fun snooze(context: Context) {
-            context.startService(Intent(context, RingService::class.java).setAction(ACTION_SNOOZE))
-        }
+        fun dismiss(context: Context) = send(context, ACTION_DISMISS)
+
+        fun snooze(context: Context) = send(context, ACTION_SNOOZE)
+
+        /** The user touched or typed in the challenge: pause the sound for 30 s. */
+        fun interact(context: Context) = send(context, ACTION_INTERACT)
+
+        /** The user left the challenge screen: sound again immediately. */
+        fun leftScreen(context: Context) = send(context, ACTION_LEFT_SCREEN)
 
         fun createChannel(context: Context) {
             val channel = NotificationChannel(

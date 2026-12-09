@@ -10,6 +10,8 @@ enum class Difficulty { EASY, MEDIUM, HARD }
  *
  * @param days bit mask of repeat days, bit 0 = Monday … bit 6 = Sunday. 0 means "ring once".
  * @param groupId the [AlarmGroup] it belongs to, or null when ungrouped.
+ * @param mathProblems how many math problems must be solved in a row (MATH mode only).
+ * @param volume ringing volume, percent of the phone's maximum alarm volume.
  */
 data class Alarm(
     val id: Int,
@@ -21,10 +23,22 @@ data class Alarm(
     val groupId: Int? = null,
     val mode: DismissMode = DismissMode.BASIC,
     val difficulty: Difficulty = Difficulty.MEDIUM,
+    val mathProblems: Int = DEFAULT_MATH_PROBLEMS,
+    val volume: Int = DEFAULT_VOLUME,
 ) {
     val repeats: Boolean get() = days != 0
 
     fun repeatsOn(dayIndexMondayZero: Int): Boolean = days and (1 shl dayIndexMondayZero) != 0
+
+    companion object {
+        const val MIN_MATH_PROBLEMS = 1
+        const val MAX_MATH_PROBLEMS = 10
+        const val DEFAULT_MATH_PROBLEMS = 3
+        const val MIN_VOLUME = 10
+        const val MAX_VOLUME = 100
+        const val VOLUME_STEP = 10
+        const val DEFAULT_VOLUME = 80
+    }
 }
 
 /** A named set of alarms with a master switch. */

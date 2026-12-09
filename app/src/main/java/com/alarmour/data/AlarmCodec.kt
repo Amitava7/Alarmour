@@ -1,5 +1,6 @@
 package com.alarmour.data
 
+import com.alarmour.challenge.MathChallenge
 import com.alarmour.model.Alarm
 import com.alarmour.model.AlarmGroup
 import com.alarmour.model.AlarmState
@@ -31,6 +32,8 @@ object AlarmCodec {
                     a.groupId?.let { put("group", it) }
                     put("mode", a.mode.name)
                     put("difficulty", a.difficulty.name)
+                    put("problems", a.mathProblems)
+                    put("volume", a.volume)
                 })
             }
         })
@@ -46,6 +49,7 @@ object AlarmCodec {
             val groupIds = groups.map { it.id }.toSet()
             val alarms = root.optJSONArray("alarms").objects().map { o ->
                 val group = if (o.has("group")) o.getInt("group").takeIf { it in groupIds } else null
+                val difficulty = enumOr(o.optString("difficulty"), Difficulty.MEDIUM)
                 Alarm(
                     id = o.getInt("id"),
                     hour = o.getInt("hour").coerceIn(0, 23),
@@ -55,7 +59,10 @@ object AlarmCodec {
                     enabled = o.optBoolean("enabled", true),
                     groupId = group,
                     mode = enumOr(o.optString("mode"), DismissMode.BASIC),
-                    difficulty = enumOr(o.optString("difficulty"), Difficulty.MEDIUM),
+                    difficulty = difficulty,
+                    mathProblems = o.optInt("problems", MathChallenge.legacyProblemCount(difficulty))
+                        .coerceIn(Alarm.MIN_MATH_PROBLEMS, Alarm.MAX_MATH_PROBLEMS),
+                    volume = o.optInt("volume", Alarm.DEFAULT_VOLUME).coerceIn(Alarm.MIN_VOLUME, Alarm.MAX_VOLUME),
                 )
             }
             AlarmState(alarms, groups)
