@@ -22,6 +22,18 @@ class ChallengeTest {
         }
     }
 
+    @Test fun mediumIsThreeTwoDigitAdditionsWithoutMultiplication() {
+        val random = Random(11)
+        repeat(500) {
+            val p = MathChallenge.generate(Difficulty.MEDIUM, random)
+            val numbers = Regex("""^(\d+) \+ (\d+) \+ (\d+)$""").find(p.text)
+            assertTrue(p.text, numbers != null)
+            val values = numbers!!.groupValues.drop(1).map { it.toInt() }
+            assertTrue(p.text, values.all { it in 11..99 })
+            assertEquals(values.sum(), p.answer)
+        }
+    }
+
     @Test fun legacyCountsMatchVersion011() {
         assertEquals(1, MathChallenge.legacyProblemCount(Difficulty.EASY))
         assertEquals(2, MathChallenge.legacyProblemCount(Difficulty.MEDIUM))
