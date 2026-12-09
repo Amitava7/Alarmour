@@ -10,7 +10,7 @@ S24 Ultra**. Each alarm has its own way to turn it off:
 | Mode | How it stops | Difficulty |
 | --- | --- | --- |
 | **Basic** | Tap *Dismiss* (or *Snooze 10 min*) | — |
-| **Math** | Solve 1–10 problems in a row (you choose how many per alarm, default 3). A wrong answer gives you a new problem | Easy: `a + b` · Medium: `a × b + c` · Hard: `a × b − c` |
+| **Math** | Solve 1–10 problems in a row (you choose how many per alarm, default 3). A wrong answer gives you a new problem | Easy: `a + b` (e.g. 23 + 41) · Medium: three two-digit numbers, addition only (e.g. 45 + 67 + 79) · Hard: `a × b − c` (e.g. 27 × 18 − 340) |
 | **Sequence** | Watch blocks light up, then tap them in the same order. A wrong tap starts a new sequence | Easy: 3×3 grid, 4 steps · Medium: 3×3, 6 steps · Hard: 4×4, 8 steps |
 
 While a challenge alarm rings, Back does nothing and leaving the screen does not
@@ -140,7 +140,7 @@ All APKs must be signed with the same key so new builds install over old ones. I
 secrets are missing, CI signs with a throwaway debug key and warns. Keystores and
 passwords are git-ignored: never commit them.
 
-Every push to the default branch (or a manual *Run workflow*) replaces the
+Every push to `main` (a merged pull request, or a manual *Run workflow*) replaces the
 [`latest`](https://github.com/Amitava7/Alarmour/releases/tag/latest) release with the new APK.
 
 ## Roadmap

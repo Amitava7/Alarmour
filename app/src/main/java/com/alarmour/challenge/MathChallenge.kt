@@ -24,10 +24,11 @@ object MathChallenge {
             MathProblem("$a + $b", a + b)
         }
         Difficulty.MEDIUM -> {
-            val a = random.nextInt(12, 30)
-            val b = random.nextInt(3, 10)
-            val c = random.nextInt(10, 100)
-            MathProblem("$a × $b + $c", a * b + c)
+            // Three two-digit numbers, addition only: e.g. 45 + 67 + 79.
+            val a = random.nextInt(11, 100)
+            val b = random.nextInt(11, 100)
+            val c = random.nextInt(11, 100)
+            MathProblem("$a + $b + $c", a + b + c)
         }
         Difficulty.HARD -> {
             val a = random.nextInt(12, 40)
