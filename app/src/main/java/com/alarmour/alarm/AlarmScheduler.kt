@@ -5,6 +5,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import com.alarmour.model.Alarm
 import com.alarmour.model.AlarmState
 import com.alarmour.model.Schedule
@@ -90,9 +91,9 @@ object AlarmScheduler {
     /**
      * Repairs alarms that are on in the app but that Android no longer holds.
      *
-     * A force stop (Samsung's "Deep sleeping apps" does one too) silently deletes an app's
-     * alarms, and nothing runs to restore them until the app is opened. A restored backup
-     * has the alarms but was never armed. Logs what it finds.
+     * A force stop silently deletes an app's alarms, and nothing can restore them until the
+     * app is opened. (Android 15+ then sends BOOT_COMPLETED; Android 14 sends nothing.) A
+     * restored backup has the alarms but was never armed. Logs what it finds.
      *
      * @return the alarms that should have rung but were never delivered.
      */
@@ -103,7 +104,13 @@ object AlarmScheduler {
         }
         val lost = state.armedAlarms().filter { fireIntent(context, it.id, false, PendingIntent.FLAG_NO_CREATE) == null }
         if (lost.isNotEmpty()) {
-            AlarmLog.add(context, "Android had dropped ${lost.size} alarm(s) that were on ($why). Set again")
+            // A restart always clears alarms; at any other time something stopped the app.
+            val restarted = SystemClock.elapsedRealtime() < 10 * 60_000L
+            AlarmLog.add(
+                context,
+                if (restarted) "Phone restarted: ${lost.size} alarm(s) set again"
+                else "Android had dropped ${lost.size} alarm(s) that were on ($why). Set again",
+            )
         }
         if (missed.isNotEmpty() || lost.isNotEmpty()) {
             AlarmLog.add(context, AlarmLog.lastStops(context))

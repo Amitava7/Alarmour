@@ -63,7 +63,7 @@ object AlarmLog {
         val audio = context.getSystemService(AudioManager::class.java)
         val dnd = when (nm.currentInterruptionFilter) {
             NotificationManager.INTERRUPTION_FILTER_ALL -> "off"
-            NotificationManager.INTERRUPTION_FILTER_PRIORITY -> "on (priority only)"
+            NotificationManager.INTERRUPTION_FILTER_PRIORITY -> "on (${alarmsInDnd(nm)})"
             NotificationManager.INTERRUPTION_FILTER_ALARMS -> "on (alarms only)"
             NotificationManager.INTERRUPTION_FILTER_NONE -> "on (total silence, alarms muted)"
             else -> "unknown"
@@ -78,6 +78,13 @@ object AlarmLog {
                 }
             }"
     }
+
+    /** Sleep modes use this setting: with alarms not allowed, an alarm runs but makes no sound. */
+    private fun alarmsInDnd(nm: NotificationManager): String = runCatching {
+        val allowed = nm.consolidatedNotificationPolicy.priorityCategories and
+            NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS != 0
+        if (allowed) "alarms allowed" else "ALARMS MUTED"
+    }.getOrDefault("priority only")
 
     private fun onOff(on: Boolean) = if (on) "allowed" else "BLOCKED"
 

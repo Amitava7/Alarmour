@@ -46,6 +46,7 @@ check "one alarm set about a minute ahead" "$(until_armed 1)" 1
 adb shell input keyevent KEYCODE_HOME; sleep 1
 adb shell input keyevent KEYCODE_SLEEP; sleep 1
 adb shell am kill $P
+adb shell cmd notification set_dnd priority # as a sleep mode does; alarms are allowed by default
 adb shell dumpsys battery unplug
 adb shell dumpsys deviceidle force-idle | tail -1
 check "app is not in memory" "$(adb shell pidof $P | tr -d '\r')" ""
@@ -53,6 +54,8 @@ for _ in $(seq 1 110); do [ "$(ringing)" = yes ] && break; sleep 1; done
 check "it rings from deep idle with the app not in memory" "$(ringing)" yes
 sleep 3
 check "the screen is woken up" "$(adb shell dumpsys power | tr -d '\r' | grep -m1 -oE 'mWakefulness=\w+')" "mWakefulness=Awake"
+check "history has the Do Not Disturb state" "$(adb shell cat $DIR/alarmour_log.xml | grep ringing | grep -c 'Do Not Disturb on (alarms allowed)')" 1
+adb shell cmd notification set_dnd off
 adb shell dumpsys deviceidle unforce > /dev/null; adb shell dumpsys battery reset
 
 alarms 06:10 06:20 06:30

@@ -109,7 +109,7 @@ class RingFlowTest {
         while (alarmManager.nextAlarmClock == null && System.currentTimeMillis() < deadline) Thread.sleep(200)
         val first = alarms.minOf { Schedule.nextTrigger(it, ZonedDateTime.now()).toInstant().toEpochMilli() }
         assertEquals(first, alarmManager.nextAlarmClock?.triggerTime)
-        assertTrue(AlarmLog.text(context).contains("dropped 3 alarm(s)"))
+        assertTrue(AlarmLog.text(context).contains("3 alarm(s)"))
     }
 
     @Test fun alarmFiresPausesWhileSolvingAndStopsAfterItsProblems() {
