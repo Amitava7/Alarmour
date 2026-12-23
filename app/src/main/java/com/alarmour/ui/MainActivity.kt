@@ -8,8 +8,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -17,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import com.alarmour.R
+import com.alarmour.alarm.AlarmLog
 import com.alarmour.alarm.AlarmScheduler
 import com.alarmour.data.AlarmStore
 import com.alarmour.model.Alarm
@@ -48,7 +51,36 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        val missed = AlarmScheduler.repair(this, AlarmStore.load(this), "found when the app was opened")
         render()
+        if (missed.isNotEmpty()) showMissed(missed)
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menu.add(R.string.history).setOnMenuItemClickListener { showHistory(); true }
+        return true
+    }
+
+    private fun showMissed(missed: List<Alarm>) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.missed_alarms_title)
+            .setMessage(getString(R.string.missed_alarms_message, missed.joinToString { Format.time(this, it.hour, it.minute) }))
+            .setPositiveButton(R.string.history) { _, _ -> showHistory() }
+            .setNegativeButton(R.string.close, null)
+            .show()
+    }
+
+    private fun showHistory() {
+        val text = AlarmLog.text(this).ifEmpty { getString(R.string.history_empty) } +
+            "\n\n" + getString(R.string.history_now, AlarmLog.conditions(this))
+        AlertDialog.Builder(this)
+            .setTitle(R.string.history)
+            .setMessage(text)
+            .setPositiveButton(R.string.share) { _, _ ->
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -90,6 +122,9 @@ class MainActivity : Activity() {
             !nm.canUseFullScreenIntent() -> R.string.perm_full_screen to Intent(
                 Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName"),
             )
+            // Samsung may put an optimized app to sleep, which deletes its alarms.
+            !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) ->
+                R.string.perm_battery to Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
             else -> null to null
         }
         banner.visibility = if (message == null) View.GONE else View.VISIBLE
@@ -186,7 +221,7 @@ class MainActivity : Activity() {
             .setPositiveButton(R.string.delete) { _, _ ->
                 val state = AlarmStore.update(this) { it.removeGroup(group.id) }
                 // Former members now follow only their own switch.
-                AlarmScheduler.rescheduleAll(this, state)
+                AlarmScheduler.rearmAll(this, state)
                 render()
             }
             .setNegativeButton(R.string.cancel, null)

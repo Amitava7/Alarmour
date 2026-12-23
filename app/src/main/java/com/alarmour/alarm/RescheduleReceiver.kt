@@ -14,9 +14,11 @@ class RescheduleReceiver : BroadcastReceiver() {
         when (intent.action) {
             Intent.ACTION_LOCKED_BOOT_COMPLETED,
             Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_MY_PACKAGE_REPLACED ->
+                AlarmScheduler.repair(context, AlarmStore.load(context), intent.action!!.substringAfterLast('.'))
+            // Overdue alarms are still on their way after a clock change: don't call them missed.
             Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_TIMEZONE_CHANGED -> AlarmScheduler.rescheduleAll(context, AlarmStore.load(context))
+            Intent.ACTION_TIMEZONE_CHANGED -> AlarmScheduler.rearmAll(context, AlarmStore.load(context))
         }
     }
 }

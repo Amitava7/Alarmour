@@ -16,6 +16,15 @@
     <string name="perm_notifications">Notifications are off, so alarms cannot ring. Tap to turn them on.</string>
     <string name="perm_full_screen">Allow full-screen alerts so alarms appear over the lock screen. Tap to allow.</string>
 
+    <string name="perm_battery">Tap, then set Battery to \"Unrestricted\". Otherwise the phone can put Alarmour to sleep and delete its alarms.</string>
+    <string name="history">Alarm history</string>
+    <string name="history_empty">Nothing recorded yet.</string>
+    <string name="history_now">Right now: %1$s</string>
+    <string name="share">Share</string>
+    <string name="close">Close</string>
+    <string name="missed_alarms_title">An alarm did not ring</string>
+    <string name="missed_alarms_message">Android never delivered: %1$s. Alarms that are on have been set again. Alarm history shows what stopped them.</string>
+
     <string name="new_group">New group</string>
     <string name="edit_group">Rename group</string>
     <string name="group_name_hint">Group name, e.g. Weekday mornings</string>

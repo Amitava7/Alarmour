@@ -34,11 +34,11 @@ its alarms, ungrouped.
 
 **Small and light on battery.**
 
-- About **80 KB** installed. No libraries beyond the Kotlin standard library, framework
+- About a **100 KB** APK. No libraries beyond the Kotlin standard library, framework
   views only, R8-shrunk, English resources only.
 - **No battery use between alarms.** Alarms are armed with
   `AlarmManager.setAlarmClock()`, which fires exactly on time through Doze. Nothing runs
-  in the background and there are no wake locks or polling. A foreground service exists
+  in the background and nothing polls. A wake lock and a foreground service exist
   only while an alarm is ringing, and it gives up after 30 minutes nobody spends
   working on the challenge.
 - Alarms survive reboots, including before the first unlock (direct-boot aware), and
@@ -59,8 +59,19 @@ not on a physical S24 Ultra yet.
 2. Open the downloaded file. When asked, allow your browser to *install unknown apps*.
 3. Launch Alarmour and allow notifications. If a banner asks for full-screen alerts,
    tap it and allow them: that is what shows the alarm over the lock screen.
-4. Recommended: *Settings → Battery → Background usage limits*: make sure Alarmour is
-   **not** under *Deep sleeping apps*.
+4. If a banner asks about battery, tap it and set *Battery* to **Unrestricted**. Also add
+   Alarmour to *Settings → Battery → Background usage limits → Never auto sleeping apps*.
+   A force stop deletes an app's alarms, and Android gives the app no way to notice until
+   it is opened again. Opening Alarmour sets every alarm that is on again.
+5. If you use Samsung's **Sleep mode** or *Do Not Disturb*, allow Alarmour (and alarms)
+   in that mode's settings.
+
+### If an alarm does not ring
+
+Open Alarmour, then menu → **Alarm history**. It lists when Android delivered each alarm,
+whether it rang and with what sound, Do Not Disturb and battery settings at that moment,
+alarms that were never delivered, and why Android last stopped the app. *Share* sends the
+text wherever you like; nothing leaves the phone otherwise.
 
 ### Prerequisites
 

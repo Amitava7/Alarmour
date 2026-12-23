@@ -2,6 +2,7 @@ package com.alarmour
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
@@ -10,6 +11,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import com.alarmour.alarm.AlarmLog
+import com.alarmour.alarm.AlarmReceiver
 import com.alarmour.alarm.AlarmScheduler
 import com.alarmour.alarm.RingService
 import com.alarmour.alarm.streamIndexFor
@@ -20,6 +23,7 @@ import com.alarmour.model.AlarmState
 import com.alarmour.model.Difficulty
 import com.alarmour.model.DismissMode
 import com.alarmour.model.Schedule
+import com.alarmour.ui.MainActivity
 import com.alarmour.ui.RingActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -72,7 +76,7 @@ class RingFlowTest {
         val group = AlarmGroup(1, "Test group")
         val alarm = soonAlarm(1, groupId = 1)
         var state = AlarmStore.update(context) { AlarmState(listOf(alarm), listOf(group)) }
-        AlarmScheduler.rescheduleAll(context, state)
+        AlarmScheduler.rearmAll(context, state)
         val expected = Schedule.nextTrigger(alarm, ZonedDateTime.now()).toInstant().toEpochMilli()
         assertEquals(expected, alarmManager.nextAlarmClock?.triggerTime)
 
@@ -83,6 +87,29 @@ class RingFlowTest {
         state = AlarmStore.update(context) { it.setGroupEnabled(1, true) }
         state.alarmsInGroup(1).forEach { AlarmScheduler.schedule(context, state, it) }
         assertEquals(expected, alarmManager.nextAlarmClock?.triggerTime)
+    }
+
+    /** What a force stop leaves behind: alarms on in the app, nothing held by Android. */
+    @Test fun openingTheAppSetsAlarmsAgainThatAndroidDropped() {
+        val alarms = (1..3).map { Alarm(it, 6, it * 10, days = 0x7F, groupId = 1) }
+        val state = AlarmStore.update(context) { AlarmState(alarms, listOf(AlarmGroup(1, "Mornings"))) }
+        AlarmScheduler.rearmAll(context, state)
+        alarms.forEach { a ->
+            val pending = PendingIntent.getBroadcast(
+                context, a.id, Intent(context, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_FIRE),
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            )!!
+            alarmManager.cancel(pending)
+            pending.cancel()
+        }
+        assertNull(alarmManager.nextAlarmClock)
+
+        context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val deadline = System.currentTimeMillis() + 15_000
+        while (alarmManager.nextAlarmClock == null && System.currentTimeMillis() < deadline) Thread.sleep(200)
+        val first = alarms.minOf { Schedule.nextTrigger(it, ZonedDateTime.now()).toInstant().toEpochMilli() }
+        assertEquals(first, alarmManager.nextAlarmClock?.triggerTime)
+        assertTrue(AlarmLog.text(context).contains("dropped 3 alarm(s)"))
     }
 
     @Test fun alarmFiresPausesWhileSolvingAndStopsAfterItsProblems() {
@@ -100,11 +127,11 @@ class RingFlowTest {
         while (RingService.ringingAlarmId != 7 && System.currentTimeMillis() < deadline) Thread.sleep(500)
         assertEquals("alarm did not ring", 7, RingService.ringingAlarmId)
         assertFalse("must ring before any interaction", RingService.paused)
-        assertEquals(
-            "rings at the alarm's own volume",
-            streamIndexFor(30, audio.getStreamMinVolume(stream), audio.getStreamMaxVolume(stream)),
-            audio.getStreamVolume(stream),
-        )
+        // The service announces the ringing just before the sound starts: give it a moment.
+        val wanted = streamIndexFor(30, audio.getStreamMinVolume(stream), audio.getStreamMaxVolume(stream))
+        val volumeDeadline = System.currentTimeMillis() + 5_000
+        while (audio.getStreamVolume(stream) != wanted && System.currentTimeMillis() < volumeDeadline) Thread.sleep(100)
+        assertEquals("rings at the alarm's own volume", wanted, audio.getStreamVolume(stream))
         // One-shot alarms switch themselves off once they ring.
         assertFalse(AlarmStore.load(context).alarm(7)!!.enabled)
 

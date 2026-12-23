@@ -65,7 +65,10 @@ class RingService : Service() {
     private fun start(id: Int) {
         val alarm = AlarmStore.load(this).alarm(id)
         if (alarm == null) {
-            if (alarmId == -1) stopSelf()
+            if (alarmId == -1) {
+                RingWakeLock.release()
+                stopSelf()
+            }
             return
         }
         // A new alarm while one rings replaces it.
@@ -75,6 +78,7 @@ class RingService : Service() {
         alarmId = id
         ringingAlarmId = id
         AlarmScheduler.cancelSnooze(this, id)
+        RingWakeLock.acquire(this, MAX_RING_MS + RingWakeLock.HANDOVER_MS)
 
         createChannel(this)
         startForeground(
@@ -83,6 +87,7 @@ class RingService : Service() {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED,
         )
         sound = AlarmSound(this, alarm.volume).also { it.start() }
+        AlarmLog.add(this, "Alarm $id ringing (${sound?.source}). ${AlarmLog.conditions(this)}")
         paused = false
         handler.removeCallbacks(timeout)
         handler.postDelayed(timeout, MAX_RING_MS)
@@ -108,6 +113,7 @@ class RingService : Service() {
     private fun onTimeout() {
         // Someone is still working on the challenge: give them more time.
         if (quiet.isQuiet(SystemClock.elapsedRealtime())) {
+            RingWakeLock.acquire(this, QuietWindow.IDLE_MS + RingWakeLock.HANDOVER_MS)
             handler.postDelayed(timeout, QuietWindow.IDLE_MS)
         } else {
             stopRinging(missed = true)
@@ -142,6 +148,8 @@ class RingService : Service() {
         sound?.release()
         sound = null
         if (missed) postMissed()
+        AlarmLog.add(this, "Alarm $alarmId stopped: ${if (missed) "nobody turned it off for 30 minutes" else "turned off or snoozed"}")
+        RingWakeLock.release()
         alarmId = -1
         ringingAlarmId = -1
         paused = false
@@ -164,6 +172,8 @@ class RingService : Service() {
         handler.removeCallbacksAndMessages(null)
         sound?.release()
         sound = null
+        if (alarmId != -1) AlarmLog.add(this, "Alarm $alarmId was cut off: Android ended the ringing service")
+        RingWakeLock.release()
         ringingAlarmId = -1
         paused = false
         super.onDestroy()

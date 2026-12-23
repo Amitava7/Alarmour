@@ -24,7 +24,10 @@ object AlarmScheduler {
 
     private fun alarmManager(context: Context) = context.getSystemService(AlarmManager::class.java)
 
-    private fun fireIntent(context: Context, alarmId: Int, snooze: Boolean): PendingIntent {
+    private fun fireIntent(context: Context, alarmId: Int, snooze: Boolean): PendingIntent =
+        fireIntent(context, alarmId, snooze, PendingIntent.FLAG_UPDATE_CURRENT)!!
+
+    private fun fireIntent(context: Context, alarmId: Int, snooze: Boolean, flag: Int): PendingIntent? {
         val intent = Intent(context, AlarmReceiver::class.java)
             .setAction(AlarmReceiver.ACTION_FIRE)
             .putExtra(EXTRA_ALARM_ID, alarmId)
@@ -32,7 +35,7 @@ object AlarmScheduler {
         val requestCode = if (snooze) alarmId + SNOOZE_REQUEST_OFFSET else alarmId
         return PendingIntent.getBroadcast(
             context, requestCode, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            flag or PendingIntent.FLAG_IMMUTABLE,
         )
     }
 
@@ -51,7 +54,9 @@ object AlarmScheduler {
 
     fun schedule(context: Context, state: AlarmState, alarm: Alarm, now: ZonedDateTime = ZonedDateTime.now()) {
         if (state.isArmed(alarm)) {
-            arm(context, alarm.id, Schedule.nextTrigger(alarm, now).toInstant().toEpochMilli(), snooze = false)
+            val at = Schedule.nextTrigger(alarm, now).toInstant().toEpochMilli()
+            arm(context, alarm.id, at, snooze = false)
+            AlarmLog.setArmed(context, alarm.id, at)
         } else {
             // Off means silent: drop a pending snooze too.
             cancel(context, alarm.id)
@@ -61,6 +66,7 @@ object AlarmScheduler {
 
     fun cancel(context: Context, alarmId: Int) {
         alarmManager(context).cancel(fireIntent(context, alarmId, snooze = false))
+        AlarmLog.clearArmed(context, alarmId)
     }
 
     fun snooze(context: Context, alarmId: Int) {
@@ -71,9 +77,40 @@ object AlarmScheduler {
         alarmManager(context).cancel(fireIntent(context, alarmId, snooze = true))
     }
 
-    /** Re-arms everything from stored state; used after boot, time or zone changes and edits. */
-    fun rescheduleAll(context: Context, state: AlarmState) {
+    /**
+     * Hands every alarm that is on back to Android. Safe to call at any time: re-arming
+     * replaces the same alarm. Alarms that are off are left alone, so the pending snooze
+     * of a one-shot alarm (already switched off by ringing) survives.
+     */
+    fun rearmAll(context: Context, state: AlarmState) {
         val now = ZonedDateTime.now()
-        state.alarms.forEach { schedule(context, state, it, now) }
+        state.armedAlarms().forEach { schedule(context, state, it, now) }
+    }
+
+    /**
+     * Repairs alarms that are on in the app but that Android no longer holds.
+     *
+     * A force stop (Samsung's "Deep sleeping apps" does one too) silently deletes an app's
+     * alarms, and nothing runs to restore them until the app is opened. A restored backup
+     * has the alarms but was never armed. Logs what it finds.
+     *
+     * @return the alarms that should have rung but were never delivered.
+     */
+    fun repair(context: Context, state: AlarmState, why: String): List<Alarm> {
+        val missed = MissedAlarms.find(AlarmLog.armed(context), System.currentTimeMillis())
+        missed.forEach { (id, at) ->
+            AlarmLog.add(context, "MISSED: alarm $id was due ${AlarmLog.time(at)} but Android never delivered it")
+        }
+        val lost = state.armedAlarms().filter { fireIntent(context, it.id, false, PendingIntent.FLAG_NO_CREATE) == null }
+        if (lost.isNotEmpty()) {
+            AlarmLog.add(context, "Android had dropped ${lost.size} alarm(s) that were on ($why). Set again")
+        }
+        if (missed.isNotEmpty() || lost.isNotEmpty()) {
+            AlarmLog.add(context, AlarmLog.lastStops(context))
+            AlarmLog.add(context, AlarmLog.conditions(context))
+        }
+        missed.keys.forEach { AlarmLog.clearArmed(context, it) }
+        rearmAll(context, state)
+        return missed.keys.mapNotNull(state::alarm)
     }
 }

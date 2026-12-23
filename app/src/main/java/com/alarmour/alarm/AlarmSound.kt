@@ -29,6 +29,8 @@ class AlarmSound(private val context: Context, private val volumePercent: Int, p
     private var savedStreamVolume: Int? = null
     var isPlaying = false
         private set
+    /** What is making the noise, for the alarm history. */
+    val source: String get() = if (player != null) "alarm sound" else if (tone != null) "backup beep" else "NO SOUND, vibration only"
 
     private val beepLoop: Runnable = object : Runnable {
         override fun run() {
