@@ -27,10 +27,16 @@
         android:textColor="@color/banner_text"
         android:visibility="gone" />
 
-    <ScrollView
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="88dp">
 
         <LinearLayout
             android:id="@+id/list"
@@ -39,6 +45,18 @@
             android:orientation="vertical"
             android:paddingBottom="16dp" />
     </ScrollView>
+
+    <ImageButton
+        android:id="@+id/quick_alarm"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:background="@drawable/fab"
+        android:contentDescription="@string/quick_alarm"
+        android:elevation="6dp"
+        android:src="@drawable/ic_plus" />
+    </FrameLayout>
 
     <LinearLayout
         style="?android:attr/buttonBarStyle"

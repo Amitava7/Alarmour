@@ -10,7 +10,7 @@ S24 Ultra**. Each alarm has its own way to turn it off:
 | Mode | How it stops | Difficulty |
 | --- | --- | --- |
 | **Basic** | Tap *Dismiss* (or *Snooze 10 min*) | — |
-| **Math** | Solve 1–10 problems in a row (you choose how many per alarm, default 3). A wrong answer gives you a new problem | Easy: `a + b` (e.g. 23 + 41) · Medium: three two-digit numbers, addition only (e.g. 45 + 67 + 79) · Hard: `a × b − c` (e.g. 27 × 18 − 340) |
+| **Math** | Solve 1–10 problems in a row (you choose how many per alarm, default 3). A wrong answer gives you a new problem | Additions only. Easy: two numbers up to 50 (22 + 44) · Medium: three numbers, one above 50 (46 + 53 + 29) · Hard: four numbers, two above 50 (46 + 53 + 29 + 61) |
 | **Sequence** | Watch blocks light up, then tap them in the same order. A wrong tap starts a new sequence | Easy: 3×3 grid, 4 steps · Medium: 3×3, 6 steps · Hard: 4×4, 8 steps |
 
 While a challenge alarm rings, Back does nothing and leaving the screen does not
@@ -25,6 +25,11 @@ pause it, and leaving the screen (Home, screen off) brings the sound back at onc
 **Volume per alarm.** Each alarm has its own volume, 10–100 % of the phone's maximum
 alarm volume. Release the slider to hear a 2.5-second sample. While an alarm rings,
 Alarmour sets the system alarm volume to that level and puts it back afterwards.
+
+**Quick alarms.** The floating **+** button works like a timer: tap *+1*, *+5* and *+10 min*
+as often as you like and they add up (10 + 10 + 10 + 5 = 35 min), then *Start*. It rings
+exactly that long from now, shows a live countdown in the list, and disappears once
+dismissed. Quick alarms are always *Basic* (Dismiss or Snooze).
 
 **Groups.** Put alarms in a group (for example *Weekday mornings*) and the group's
 switch turns all of them on or off at once. Each alarm keeps its own switch: when the

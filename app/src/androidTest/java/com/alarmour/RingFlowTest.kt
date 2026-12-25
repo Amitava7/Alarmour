@@ -89,6 +89,70 @@ class RingFlowTest {
         assertEquals(expected, alarmManager.nextAlarmClock?.triggerTime)
     }
 
+    private fun tap(id: String) {
+        val button = device.wait(Until.findObject(By.res(context.packageName, id)), 10_000)
+        assertNotNull("no $id on screen", button)
+        button.click()
+    }
+
+    private fun screenshot(name: String) {
+        device.waitForIdle()
+        device.executeShellCommand("screencap -p /data/local/tmp/alarmour-$name.png")
+    }
+
+    private fun startQuickAlarm(vararg presses: String, expected: String) {
+        context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        tap("quick_alarm")
+        presses.forEach(::tap)
+        assertNotNull("total should be $expected", device.wait(Until.findObject(By.res(context.packageName, "quick_total").text(expected)), 5_000))
+        screenshot("quick-dialog")
+        device.findObject(By.res("android", "button1")).click()
+        assertNotNull("countdown not listed", device.wait(Until.findObject(By.res(context.packageName, "quick_countdown")), 5_000))
+        screenshot("quick-list")
+    }
+
+    @Test fun quickAlarmButtonsAddUpAndCancelWorks() {
+        AlarmStore.save(context, AlarmState(listOf(Alarm(1, 6, 30, "Gym", 0x1F, enabled = false, groupId = 1)), listOf(AlarmGroup(1, "Mornings"))))
+        startQuickAlarm("plus_10", "plus_10", "plus_10", "plus_5", expected = "35 min")
+        val left = alarmManager.nextAlarmClock!!.triggerTime - System.currentTimeMillis()
+        assertTrue("35 minutes from now, got ${left / 1000} s", left in 34 * 60_000L..35 * 60_000L)
+
+        tap("quick_cancel")
+        assertTrue(device.wait(Until.gone(By.res(context.packageName, "quick_countdown")), 5_000))
+        assertNull(alarmManager.nextAlarmClock)
+        assertEquals(listOf(1), AlarmStore.load(context).alarms.map { it.id })
+    }
+
+    @Test fun quickAlarmRingsSnoozesAndIsGoneAfterDismiss() {
+        startQuickAlarm("plus_1", expected = "1 min")
+        val id = AlarmStore.load(context).quickAlarms().single().id
+        fun ring() {
+            val deadline = System.currentTimeMillis() + 90_000
+            while (RingService.ringingAlarmId != id && System.currentTimeMillis() < deadline) Thread.sleep(300)
+            assertEquals("quick alarm did not ring", id, RingService.ringingAlarmId)
+            context.startActivity(RingActivity.intent(context, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+        fun stopped() {
+            val deadline = System.currentTimeMillis() + 10_000
+            while (RingService.ringingAlarmId != -1 && System.currentTimeMillis() < deadline) Thread.sleep(200)
+            assertEquals(-1, RingService.ringingAlarmId)
+        }
+        ring()
+        tap("snooze")
+        stopped()
+        val snoozed = AlarmStore.load(context).quickAlarms().single()
+        val left = alarmManager.nextAlarmClock!!.triggerTime - System.currentTimeMillis()
+        assertTrue("snoozes 10 minutes, got ${left / 1000} s", left in 9 * 60_000L..10 * 60_000L)
+
+        // Bring the snoozed alarm forward instead of waiting ten minutes.
+        val soon = AlarmStore.update(context) { it.upsert(snoozed.copy(quickAt = System.currentTimeMillis() + 5_000)) }
+        AlarmScheduler.schedule(context, soon, soon.alarm(id)!!)
+        ring()
+        tap("dismiss")
+        stopped()
+        assertNull("used up after dismiss", AlarmStore.load(context).alarm(id))
+    }
+
     /** What a force stop leaves behind: alarms on in the app, nothing held by Android. */
     @Test fun openingTheAppSetsAlarmsAgainThatAndroidDropped() {
         val alarms = (1..3).map { Alarm(it, 6, it * 10, days = 0x7F, groupId = 1) }

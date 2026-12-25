@@ -13,6 +13,7 @@ object Schedule {
      */
     fun nextTrigger(alarm: Alarm, now: ZonedDateTime): ZonedDateTime {
         val zone: ZoneId = now.zone
+        if (alarm.quickAt != null) return java.time.Instant.ofEpochMilli(alarm.quickAt).atZone(zone)
         val today = now.toLocalDate()
         for (offset in 0..7) {
             val date = today.plusDays(offset.toLong())

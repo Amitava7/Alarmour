@@ -3,6 +3,16 @@
     <string name="app_name">Alarmour</string>
     <string name="add_alarm">New alarm</string>
     <string name="add_group">New group</string>
+    <string name="quick_alarm">Quick alarm</string>
+    <string name="quick_alarms">Quick alarms</string>
+    <string name="quick_hint">Tap a button more than once to add up</string>
+    <string name="alarms">Alarms</string>
+    <string name="rings_at">Rings at %1$s</string>
+    <string name="plus_1">+1 min</string>
+    <string name="plus_5">+5 min</string>
+    <string name="plus_10">+10 min</string>
+    <string name="reset">Reset</string>
+    <string name="start">Start</string>
     <string name="no_alarms_on">No alarms on</string>
     <string name="rings_in">Rings in %1$s</string>
     <string name="empty_list">No alarms yet.\nTap \"New alarm\" to add one, or \"New group\" to make a group you can switch on and off as a whole.</string>

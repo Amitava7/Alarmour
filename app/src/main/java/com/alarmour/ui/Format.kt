@@ -41,6 +41,10 @@ object Format {
         return if (alarm.mode == DismissMode.MATH) "$mode ×${alarm.mathProblems} ($level)" else "$mode ($level)"
     }
 
+    /** "35 min", "1 h 5 min" */
+    fun duration(minutes: Int): String =
+        if (minutes < 60) "$minutes min" else "${minutes / 60} h" + if (minutes % 60 == 0) "" else " ${minutes % 60} min"
+
     /** "Rings in 7 h 05 min" */
     fun until(context: Context, now: ZonedDateTime, at: ZonedDateTime): String {
         val minutes = Duration.between(now, at).toMinutes().coerceAtLeast(0) + 1

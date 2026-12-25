@@ -34,6 +34,7 @@ object AlarmCodec {
                     put("difficulty", a.difficulty.name)
                     put("problems", a.mathProblems)
                     put("volume", a.volume)
+                    a.quickAt?.let { put("quickAt", it) }
                 })
             }
         })
@@ -63,6 +64,7 @@ object AlarmCodec {
                     mathProblems = o.optInt("problems", MathChallenge.legacyProblemCount(difficulty))
                         .coerceIn(Alarm.MIN_MATH_PROBLEMS, Alarm.MAX_MATH_PROBLEMS),
                     volume = o.optInt("volume", Alarm.DEFAULT_VOLUME).coerceIn(Alarm.MIN_VOLUME, Alarm.MAX_VOLUME),
+                    quickAt = if (o.has("quickAt")) o.getLong("quickAt") else null,
                 )
             }
             AlarmState(alarms, groups)

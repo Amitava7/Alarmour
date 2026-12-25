@@ -9,12 +9,15 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Chronometer
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
@@ -25,6 +28,7 @@ import com.alarmour.data.AlarmStore
 import com.alarmour.model.Alarm
 import com.alarmour.model.AlarmGroup
 import com.alarmour.model.AlarmState
+import com.alarmour.model.QuickAlarm
 import com.alarmour.model.Schedule
 import java.time.ZonedDateTime
 
@@ -44,6 +48,7 @@ class MainActivity : Activity() {
             startActivity(Intent(this, EditAlarmActivity::class.java))
         }
         findViewById<View>(R.id.add_group).setOnClickListener { editGroup(null) }
+        findViewById<View>(R.id.quick_alarm).setOnClickListener { newQuickAlarm() }
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
@@ -94,15 +99,17 @@ class MainActivity : Activity() {
         val inflater = LayoutInflater.from(this)
         val now = ZonedDateTime.now()
 
+        val quick = state.quickAlarms()
+        if (quick.isNotEmpty()) list.addView(section(inflater, R.string.quick_alarms))
+        quick.forEach { list.addView(quickRow(inflater, it)) }
+
         state.groups.sortedBy { it.name.lowercase() }.forEach { group ->
             list.addView(groupHeader(inflater, state, group))
             state.alarmsInGroup(group.id).forEach { list.addView(alarmRow(inflater, state, it, now)) }
         }
         val ungrouped = state.alarmsInGroup(null)
-        if (ungrouped.isNotEmpty() && state.groups.isNotEmpty()) {
-            list.addView(inflater.inflate(R.layout.item_section, list, false).apply {
-                (this as TextView).setText(R.string.ungrouped)
-            })
+        if (ungrouped.isNotEmpty() && (state.groups.isNotEmpty() || quick.isNotEmpty())) {
+            list.addView(section(inflater, if (state.groups.isEmpty()) R.string.alarms else R.string.ungrouped))
         }
         ungrouped.forEach { list.addView(alarmRow(inflater, state, it, now)) }
         if (state.alarms.isEmpty() && state.groups.isEmpty()) {
@@ -170,6 +177,66 @@ class MainActivity : Activity() {
             startActivity(Intent(this, EditAlarmActivity::class.java).putExtra(EditAlarmActivity.EXTRA_ID, alarm.id))
         }
         return view
+    }
+
+    private fun section(inflater: LayoutInflater, title: Int): View =
+        inflater.inflate(R.layout.item_section, list, false).also { (it as TextView).setText(title) }
+
+    /** A running quick alarm: a live countdown, when it rings, and a button to cancel it. */
+    private fun quickRow(inflater: LayoutInflater, alarm: Alarm): View {
+        val view = inflater.inflate(R.layout.item_quick, list, false)
+        view.findViewById<Chronometer>(R.id.quick_countdown).apply {
+            base = SystemClock.elapsedRealtime() + (alarm.quickAt ?: 0) - System.currentTimeMillis()
+            start()
+        }
+        view.findViewById<TextView>(R.id.quick_rings_at).text =
+            getString(R.string.rings_at, Format.time(this, alarm.hour, alarm.minute))
+        view.findViewById<View>(R.id.quick_cancel).setOnClickListener {
+            AlarmScheduler.cancel(this, alarm.id)
+            AlarmStore.update(this) { it.removeAlarm(alarm.id) }
+            render()
+        }
+        return view
+    }
+
+    private fun newQuickAlarm() {
+        val view = layoutInflater.inflate(R.layout.dialog_quick, FrameLayout(this), false)
+        var minutes = 0
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.quick_alarm)
+            .setView(view)
+            .setPositiveButton(R.string.start) { _, _ -> startQuickAlarm(minutes) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+        fun show() {
+            view.findViewById<TextView>(R.id.quick_total).text = Format.duration(minutes)
+            view.findViewById<TextView>(R.id.quick_rings_at).text = if (minutes == 0) getString(R.string.quick_hint) else {
+                val at = ZonedDateTime.now().plusMinutes(minutes.toLong())
+                getString(R.string.rings_at, Format.time(this, at.hour, at.minute))
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = minutes > 0
+        }
+        mapOf(R.id.plus_1 to 1, R.id.plus_5 to 5, R.id.plus_10 to 10).forEach { (id, more) ->
+            view.findViewById<View>(id).setOnClickListener {
+                minutes = QuickAlarm.add(minutes, more)
+                show()
+            }
+        }
+        view.findViewById<View>(R.id.quick_reset).setOnClickListener {
+            minutes = 0
+            show()
+        }
+        show()
+    }
+
+    private fun startQuickAlarm(minutes: Int) {
+        var id = -1
+        val state = AlarmStore.update(this) { s ->
+            id = s.nextId()
+            s.upsert(QuickAlarm.create(id, minutes, ZonedDateTime.now()))
+        }
+        state.alarm(id)?.let { AlarmScheduler.schedule(this, state, it) }
+        render()
     }
 
     private fun setAlarmEnabled(id: Int, on: Boolean) {

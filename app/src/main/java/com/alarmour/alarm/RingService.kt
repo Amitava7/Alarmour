@@ -15,7 +15,9 @@ import android.os.SystemClock
 import com.alarmour.R
 import com.alarmour.data.AlarmStore
 import com.alarmour.model.DismissMode
+import com.alarmour.model.QuickAlarm
 import com.alarmour.ui.RingActivity
+import java.time.ZonedDateTime
 
 /**
  * Plays the alarm sound and vibration while an alarm rings, and owns the full-screen
@@ -47,7 +49,7 @@ class RingService : Service() {
             ACTION_START -> start(intent.getIntExtra(AlarmScheduler.EXTRA_ALARM_ID, -1))
             ACTION_DISMISS -> stopRinging(missed = false)
             ACTION_SNOOZE -> {
-                AlarmScheduler.snooze(this, alarmId)
+                snooze()
                 stopRinging(missed = false)
             }
             ACTION_INTERACT -> {
@@ -93,6 +95,18 @@ class RingService : Service() {
         handler.postDelayed(timeout, MAX_RING_MS)
         // When the screen is on, a full-screen intent only shows a heads-up; open the challenge anyway.
         runCatching { startActivity(RingActivity.intent(this, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
+    private fun snooze() {
+        val id = alarmId
+        if (AlarmStore.load(this).alarm(id)?.isQuick != true) {
+            AlarmScheduler.snooze(this, id)
+            return
+        }
+        // A quick alarm simply counts down again, so it shows in the list and can be cancelled there.
+        val at = ZonedDateTime.now().plusMinutes(AlarmScheduler.SNOOZE_MINUTES)
+        val state = AlarmStore.update(this) { s -> s.alarm(id)?.let { s.upsert(QuickAlarm.ringAt(it, at)) } ?: s }
+        state.alarm(id)?.let { AlarmScheduler.schedule(this, state, it) }
     }
 
     /** Silence or sound the alarm according to the quiet window, and wake up when it ends. */
@@ -149,6 +163,9 @@ class RingService : Service() {
         sound = null
         if (missed) postMissed()
         AlarmLog.add(this, "Alarm $alarmId stopped: ${if (missed) "nobody turned it off for 30 minutes" else "turned off or snoozed"}")
+        // A quick alarm is used up once it has been turned off (a snoozed one is on again).
+        val ended = alarmId
+        AlarmStore.update(this) { s -> if (s.alarm(ended)?.let { it.isQuick && !it.enabled } == true) s.removeAlarm(ended) else s }
         RingWakeLock.release()
         alarmId = -1
         ringingAlarmId = -1

@@ -12,6 +12,7 @@ enum class Difficulty { EASY, MEDIUM, HARD }
  * @param groupId the [AlarmGroup] it belongs to, or null when ungrouped.
  * @param mathProblems how many math problems must be solved in a row (MATH mode only).
  * @param volume ringing volume, percent of the phone's maximum alarm volume.
+ * @param quickAt for a [QuickAlarm], the exact moment (epoch ms) it rings; null for ordinary alarms.
  */
 data class Alarm(
     val id: Int,
@@ -25,8 +26,10 @@ data class Alarm(
     val difficulty: Difficulty = Difficulty.MEDIUM,
     val mathProblems: Int = DEFAULT_MATH_PROBLEMS,
     val volume: Int = DEFAULT_VOLUME,
+    val quickAt: Long? = null,
 ) {
     val repeats: Boolean get() = days != 0
+    val isQuick: Boolean get() = quickAt != null
 
     fun repeatsOn(dayIndexMondayZero: Int): Boolean = days and (1 shl dayIndexMondayZero) != 0
 
@@ -70,7 +73,10 @@ data class AlarmState(
     fun armedAlarms(): List<Alarm> = alarms.filter(::isArmed)
 
     fun alarmsInGroup(groupId: Int?): List<Alarm> =
-        alarms.filter { it.groupId == groupId }.sortedWith(compareBy({ it.hour }, { it.minute }, { it.id }))
+        alarms.filter { it.groupId == groupId && !it.isQuick }.sortedWith(compareBy({ it.hour }, { it.minute }, { it.id }))
+
+    /** Quick alarms still counting down, soonest first. */
+    fun quickAlarms(): List<Alarm> = alarms.filter { it.isQuick && it.enabled }.sortedBy { it.quickAt }
 
     fun nextId(): Int = (alarms.maxOfOrNull { it.id } ?: 0) + 1
 

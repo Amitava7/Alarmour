@@ -7,7 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import com.alarmour.model.Alarm
+import com.alarmour.data.AlarmStore
 import com.alarmour.model.AlarmState
+import com.alarmour.model.QuickAlarm
 import com.alarmour.model.Schedule
 import com.alarmour.ui.MainActivity
 import java.time.ZonedDateTime
@@ -117,7 +119,13 @@ object AlarmScheduler {
             AlarmLog.add(context, AlarmLog.conditions(context))
         }
         missed.keys.forEach { AlarmLog.clearArmed(context, it) }
-        rearmAll(context, state)
+        // Don't ring a quick alarm hours late; it is reported as missed instead.
+        val finished = QuickAlarm.finished(state, System.currentTimeMillis(), MissedAlarms.GRACE_MS, RingService.ringingAlarmId)
+        val current = if (finished.isEmpty()) state else {
+            finished.forEach { cancel(context, it.id) }
+            AlarmStore.update(context) { s -> finished.fold(s) { acc, a -> acc.removeAlarm(a.id) } }
+        }
+        rearmAll(context, current)
         return missed.keys.mapNotNull(state::alarm)
     }
 }

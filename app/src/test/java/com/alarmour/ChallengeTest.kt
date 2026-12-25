@@ -22,16 +22,29 @@ class ChallengeTest {
         }
     }
 
-    @Test fun mediumIsThreeTwoDigitAdditionsWithoutMultiplication() {
+    private fun numbers(difficulty: Difficulty): List<List<Int>> {
         val random = Random(11)
-        repeat(500) {
-            val p = MathChallenge.generate(Difficulty.MEDIUM, random)
-            val numbers = Regex("""^(\d+) \+ (\d+) \+ (\d+)$""").find(p.text)
-            assertTrue(p.text, numbers != null)
-            val values = numbers!!.groupValues.drop(1).map { it.toInt() }
-            assertTrue(p.text, values.all { it in 11..99 })
-            assertEquals(values.sum(), p.answer)
+        return List(1000) {
+            val p = MathChallenge.generate(difficulty, random)
+            assertTrue("only additions: ${p.text}", Regex("""\d\d( \+ \d\d)+""").matches(p.text))
+            p.text.split(" + ").map { it.toInt() }.also { assertEquals(p.text, it.sum(), p.answer) }
         }
+    }
+
+    @Test fun easyIsTwoNumbersUpToFiftyWithoutCarrying() = numbers(Difficulty.EASY).forEach { n ->
+        assertEquals(2, n.size)
+        assertTrue("$n", n.all { it <= 50 })
+        assertTrue("carries: $n", n.sumOf { it % 10 } < 10)
+    }
+
+    @Test fun mediumIsThreeNumbersWithOneAboveFifty() = numbers(Difficulty.MEDIUM).forEach { n ->
+        assertEquals(3, n.size)
+        assertEquals("$n", 1, n.count { it > 50 })
+    }
+
+    @Test fun hardIsFourNumbersWithTwoAboveFifty() = numbers(Difficulty.HARD).forEach { n ->
+        assertEquals(4, n.size)
+        assertEquals("$n", 2, n.count { it > 50 })
     }
 
     @Test fun legacyCountsMatchVersion011() {
