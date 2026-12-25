@@ -198,8 +198,8 @@
             android:layout_width="0dp"
             android:layout_height="56dp"
             android:layout_weight="1"
-            android:backgroundTint="@color/accent"
             android:text="@string/save"
-            android:textColor="#FFFFFF" />
+            android:textColor="@color/accent"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

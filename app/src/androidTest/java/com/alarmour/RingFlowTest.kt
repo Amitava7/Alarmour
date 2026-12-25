@@ -121,6 +121,11 @@ class RingFlowTest {
         assertTrue(device.wait(Until.gone(By.res(context.packageName, "quick_countdown")), 5_000))
         assertNull(alarmManager.nextAlarmClock)
         assertEquals(listOf(1), AlarmStore.load(context).alarms.map { it.id })
+        screenshot("list")
+
+        tap("add_alarm")
+        assertNotNull(device.wait(Until.findObject(By.res(context.packageName, "save")), 5_000))
+        screenshot("edit")
     }
 
     @Test fun quickAlarmRingsSnoozesAndIsGoneAfterDismiss() {

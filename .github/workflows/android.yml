@@ -105,7 +105,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            ./gradlew connectedDebugAndroidTest; r=$?; mkdir -p app/build/reports/androidTests; for f in quick-dialog quick-list; do adb pull /data/local/tmp/alarmour-$f.png app/build/reports/androidTests/; done; exit $r
+            ./gradlew connectedDebugAndroidTest; r=$?; mkdir -p app/build/reports/androidTests; for f in quick-dialog quick-list list edit; do adb pull /data/local/tmp/alarmour-$f.png app/build/reports/androidTests/; done; exit $r
             ./scripts/device-test.sh app/build/outputs/apk/debug/app-debug.apk
 
       - uses: actions/upload-artifact@v4
