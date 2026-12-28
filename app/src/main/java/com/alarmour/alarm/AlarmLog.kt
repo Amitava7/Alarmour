@@ -9,6 +9,7 @@ import android.content.Context
 import android.media.AudioManager
 import android.os.Build
 import android.os.PowerManager
+import android.provider.Settings
 import com.alarmour.model.Alarm
 import com.alarmour.model.AlarmState
 import com.alarmour.model.DismissMode
@@ -28,6 +29,7 @@ import java.time.format.DateTimeFormatter
 object AlarmLog {
     private const val PREFS = "alarmour_log" // not in the backup rules: it describes this install only
     private const val LINES = "lines"
+    private const val BOOTS = "boot_count"
     private const val ARMED = "armed_"
     private const val MAX_LINES = 500
     private val DAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -49,6 +51,14 @@ object AlarmLog {
     /** Newest first. */
     fun text(context: Context): String =
         prefs(context).getString(LINES, "").orEmpty().lines().filter { it.isNotEmpty() }.reversed().joinToString("\n")
+
+    /** Uses Android's own restart counter. False the first time, when there is nothing to compare with. */
+    fun phoneRestartedSinceLastCheck(context: Context): Boolean {
+        val count = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+        val before = prefs(context).getInt(BOOTS, -1)
+        if (count != before) prefs(context).edit().putInt(BOOTS, count).commit()
+        return before != -1 && count != before
+    }
 
     fun setArmed(context: Context, id: Int, atMs: Long) {
         prefs(context).edit().putLong(ARMED + id, atMs).commit()

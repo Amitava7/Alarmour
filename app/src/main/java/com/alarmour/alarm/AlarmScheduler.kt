@@ -5,7 +5,6 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.SystemClock
 import com.alarmour.model.Alarm
 import com.alarmour.data.AlarmStore
 import com.alarmour.model.AlarmState
@@ -111,6 +110,7 @@ object AlarmScheduler {
      * @return the alarms that should have rung but were never delivered.
      */
     fun repair(context: Context, state: AlarmState, why: String): List<Alarm> {
+        val restarted = AlarmLog.phoneRestartedSinceLastCheck(context)
         val missed = MissedAlarms.find(AlarmLog.armed(context), System.currentTimeMillis())
         missed.forEach { (id, at) ->
             AlarmLog.add(context, "MISSED: alarm $id was due ${AlarmLog.time(at)} but Android never delivered it")
@@ -118,7 +118,6 @@ object AlarmScheduler {
         val lost = state.armedAlarms().filterNot { isHeldByAndroid(context, it.id) }
         if (lost.isNotEmpty()) {
             // A restart always clears alarms; at any other time something stopped the app.
-            val restarted = SystemClock.elapsedRealtime() < 10 * 60_000L
             AlarmLog.add(
                 context,
                 if (restarted) "Phone restarted: ${lost.size} alarm(s) set again"

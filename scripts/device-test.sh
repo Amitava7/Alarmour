@@ -41,6 +41,9 @@ check "a force stop deletes them (Android's own behaviour)" "$(until_armed 0)" 0
 adb shell am start -W -n $P/.ui.MainActivity > /dev/null
 check "opening the app after a force stop sets them again" "$(until_armed 3)" 3
 
+newest() { adb shell cat $DIR/alarmour_log.xml | tr -d '\r' | sed 's/&#10;/\n/g' | grep -oE 'Phone restarted|Android had dropped' | tail -1; }
+check "history blames the stopped app, not a restart" "$(newest)" "Android had dropped"
+
 alarms "$(adb shell "date -d @\$((\$(date +%s) + 100)) +%H:%M" | tr -d '\r')"
 check "one alarm set about a minute ahead" "$(until_armed 1)" 1
 adb shell input keyevent KEYCODE_HOME; sleep 1
@@ -64,6 +67,8 @@ adb reboot; sleep 5; adb wait-for-device
 for _ in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break; sleep 1; done
 adb root > /dev/null; adb wait-for-device
 check "alarms are set again after a reboot, app never opened" "$(until_armed 3)" 3
+
+check "history says the phone restarted" "$(newest)" "Phone restarted"
 
 echo "--- alarm history"; adb shell cat $DIR/alarmour_log.xml 2> /dev/null | grep -vE '^<|name="armed'
 echo "$fails failed"; [ "$fails" = 0 ]
