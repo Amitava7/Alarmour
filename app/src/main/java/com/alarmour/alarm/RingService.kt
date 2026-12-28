@@ -33,6 +33,7 @@ class RingService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val timeout = Runnable { onTimeout() }
     private val resumeSound = Runnable { updateQuiet() }
+    private val soundCheck = Runnable { sound?.takeIf { !paused }?.let { AlarmLog.add(this, "Sound check: ${it.check()}") } }
     private val quiet = QuietWindow()
     private var sound: AlarmSound? = null
     private var alarmId = -1
@@ -47,10 +48,10 @@ class RingService : Service() {
         }
         when (intent?.action) {
             ACTION_START -> start(intent.getIntExtra(AlarmScheduler.EXTRA_ALARM_ID, -1))
-            ACTION_DISMISS -> stopRinging(missed = false)
+            ACTION_DISMISS -> stopRinging("turned off")
             ACTION_SNOOZE -> {
                 snooze()
-                stopRinging(missed = false)
+                stopRinging("snoozed for ${AlarmScheduler.SNOOZE_MINUTES} minutes")
             }
             ACTION_INTERACT -> {
                 quiet.interact(SystemClock.elapsedRealtime())
@@ -91,6 +92,8 @@ class RingService : Service() {
         sound = AlarmSound(this, alarm.volume).also { it.start() }
         AlarmLog.add(this, "Alarm $id ringing (${sound?.source}). ${AlarmLog.conditions(this)}")
         paused = false
+        handler.removeCallbacks(soundCheck)
+        handler.postDelayed(soundCheck, 3_000)
         handler.removeCallbacks(timeout)
         handler.postDelayed(timeout, MAX_RING_MS)
         // When the screen is on, a full-screen intent only shows a heads-up; open the challenge anyway.
@@ -116,10 +119,12 @@ class RingService : Service() {
         val wait = quiet.msUntilLoud(SystemClock.elapsedRealtime())
         if (wait > 0) {
             s.pause()
+            if (!paused) AlarmLog.add(this, "Sound paused: working on the challenge")
             paused = true
             handler.postDelayed(resumeSound, wait)
         } else {
             s.resume()
+            if (paused) AlarmLog.add(this, "Sound back on: no taps for 30 s, or the screen was left")
             paused = false
         }
     }
@@ -130,7 +135,8 @@ class RingService : Service() {
             RingWakeLock.acquire(this, QuietWindow.IDLE_MS + RingWakeLock.HANDOVER_MS)
             handler.postDelayed(timeout, QuietWindow.IDLE_MS)
         } else {
-            stopRinging(missed = true)
+            postMissed()
+            stopRinging("nobody turned it off for 30 minutes")
         }
     }
 
@@ -157,12 +163,11 @@ class RingService : Service() {
             .build()
     }
 
-    private fun stopRinging(missed: Boolean) {
+    private fun stopRinging(how: String) {
         handler.removeCallbacksAndMessages(null)
         sound?.release()
         sound = null
-        if (missed) postMissed()
-        AlarmLog.add(this, "Alarm $alarmId stopped: ${if (missed) "nobody turned it off for 30 minutes" else "turned off or snoozed"}")
+        AlarmLog.add(this, "Alarm $alarmId stopped: $how")
         // A quick alarm is used up once it has been turned off (a snoozed one is on again).
         val ended = alarmId
         AlarmStore.update(this) { s -> if (s.alarm(ended)?.let { it.isQuick && !it.enabled } == true) s.removeAlarm(ended) else s }

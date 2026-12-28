@@ -59,7 +59,11 @@ object AlarmScheduler {
         if (state.isArmed(alarm)) {
             val at = Schedule.nextTrigger(alarm, now).toInstant().toEpochMilli()
             arm(context, alarm.id, at, snooze = false)
-            AlarmLog.setArmed(context, alarm.id, at)
+            // Re-arming the same time (every time the app opens) isn't news.
+            if (AlarmLog.armed(context)[alarm.id] != at) {
+                AlarmLog.add(context, "${AlarmLog.describe(alarm)}: set for ${AlarmLog.time(at)}")
+                AlarmLog.setArmed(context, alarm.id, at)
+            }
         } else {
             // Off means silent: drop a pending snooze too.
             cancel(context, alarm.id)
@@ -69,8 +73,15 @@ object AlarmScheduler {
 
     fun cancel(context: Context, alarmId: Int) {
         alarmManager(context).cancel(fireIntent(context, alarmId, snooze = false))
-        AlarmLog.clearArmed(context, alarmId)
+        if (alarmId in AlarmLog.armed(context)) {
+            AlarmLog.add(context, "Alarm $alarmId taken off: switched off, deleted, or its group is off")
+            AlarmLog.clearArmed(context, alarmId)
+        }
     }
+
+    /** False when Android has forgotten the alarm, as after a force stop. */
+    fun isHeldByAndroid(context: Context, alarmId: Int): Boolean =
+        fireIntent(context, alarmId, false, PendingIntent.FLAG_NO_CREATE) != null
 
     fun snooze(context: Context, alarmId: Int) {
         arm(context, alarmId, System.currentTimeMillis() + SNOOZE_MINUTES * 60_000, snooze = true)
@@ -104,7 +115,7 @@ object AlarmScheduler {
         missed.forEach { (id, at) ->
             AlarmLog.add(context, "MISSED: alarm $id was due ${AlarmLog.time(at)} but Android never delivered it")
         }
-        val lost = state.armedAlarms().filter { fireIntent(context, it.id, false, PendingIntent.FLAG_NO_CREATE) == null }
+        val lost = state.armedAlarms().filterNot { isHeldByAndroid(context, it.id) }
         if (lost.isNotEmpty()) {
             // A restart always clears alarms; at any other time something stopped the app.
             val restarted = SystemClock.elapsedRealtime() < 10 * 60_000L

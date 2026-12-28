@@ -18,6 +18,7 @@ import android.widget.GridLayout
 import android.widget.TextView
 import android.window.OnBackInvokedDispatcher
 import com.alarmour.R
+import com.alarmour.alarm.AlarmLog
 import com.alarmour.alarm.RingService
 import com.alarmour.challenge.MathChallenge
 import com.alarmour.challenge.MathProblem
@@ -74,6 +75,7 @@ class RingActivity : Activity() {
         super.onResume()
         // Opened from a stale notification after the ringing already stopped.
         if (!preview && RingService.ringingAlarmId == -1) finish()
+        else if (!preview) AlarmLog.add(this, "Alarm screen shown")
     }
 
     /** Any touch or key on a challenge pauses the sound (re-armed at most once a second). */

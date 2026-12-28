@@ -28,8 +28,7 @@
 
     <string name="perm_battery">Tap, then set Battery to \"Unrestricted\". Otherwise the phone can put Alarmour to sleep and delete its alarms.</string>
     <string name="history">Alarm history</string>
-    <string name="history_empty">Nothing recorded yet.</string>
-    <string name="history_now">Right now: %1$s</string>
+    <string name="copy">Copy</string>
     <string name="share">Share</string>
     <string name="close">Close</string>
     <string name="missed_alarms_title">An alarm did not ring</string>

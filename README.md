@@ -73,10 +73,13 @@ not on a physical S24 Ultra yet.
 
 ### If an alarm does not ring
 
-Open Alarmour, then menu → **Alarm history**. It lists when Android delivered each alarm,
-whether it rang and with what sound, Do Not Disturb and battery settings at that moment,
-alarms that were never delivered, and why Android last stopped the app. *Share* sends the
-text wherever you like; nothing leaves the phone otherwise.
+Open Alarmour, then menu → **Alarm history** → **Copy**, and paste it where you're
+debugging. It lists every alarm and whether Android really holds it, then the last 500
+events: alarms set, changed and taken off, when Android delivered each one, whether
+sound was really playing and at what volume, pauses, how it was stopped, Do Not Disturb
+and battery settings, missed alarms, and why Android last stopped the app. Alarm labels
+and group names are left out. It stays on the phone unless you copy or share it, and
+uninstalling deletes it.
 
 ### Prerequisites
 

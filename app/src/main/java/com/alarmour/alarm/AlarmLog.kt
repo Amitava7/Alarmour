@@ -2,14 +2,20 @@ package com.alarmour.alarm
 
 import android.annotation.SuppressLint
 import android.app.ActivityManager
+import android.app.AlarmManager
 import android.app.ApplicationExitInfo
 import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioManager
 import android.os.Build
 import android.os.PowerManager
+import com.alarmour.model.Alarm
+import com.alarmour.model.AlarmState
+import com.alarmour.model.DismissMode
+import com.alarmour.model.Schedule
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 /**
@@ -23,7 +29,8 @@ object AlarmLog {
     private const val PREFS = "alarmour_log" // not in the backup rules: it describes this install only
     private const val LINES = "lines"
     private const val ARMED = "armed_"
-    private const val MAX_LINES = 200
+    private const val MAX_LINES = 500
+    private val DAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     private val FORMAT = DateTimeFormatter.ofPattern("EEE d MMM HH:mm:ss")
 
     private fun prefs(context: Context) =
@@ -54,6 +61,53 @@ object AlarmLog {
     fun armed(context: Context): Map<Int, Long> = prefs(context).all.entries
         .filter { it.key.startsWith(ARMED) && it.value is Long }
         .associate { it.key.removePrefix(ARMED).toInt() to it.value as Long }
+
+    /**
+     * Everything needed to debug from a paste: versions, settings, every alarm as the app
+     * sees it and whether Android really holds it, then the history. Alarm labels and group
+     * names are left out on purpose, since this is made to be shared.
+     */
+    fun report(context: Context, state: AlarmState): String = buildString {
+        val now = ZonedDateTime.now()
+        val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        val next = context.getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime
+        appendLine("Alarmour $version, Android ${Build.VERSION.RELEASE}, ${Build.MODEL}, ${Build.DISPLAY}")
+        appendLine("Now ${time(System.currentTimeMillis())} ${now.zone}")
+        appendLine(conditions(context))
+        appendLine("Phone's next alarm (any app): ${next?.let(::time) ?: "none"}")
+        appendLine(lastStops(context))
+        appendLine()
+        appendLine("ALARMS")
+        if (state.alarms.isEmpty()) appendLine("none")
+        state.alarms.sortedBy { it.id }.forEach { a ->
+            val group = state.group(a.groupId)
+            append("${describe(a)}, ${if (a.enabled) "on" else "off"}")
+            if (group != null) append(", group ${group.id} ${if (group.enabled) "on" else "OFF"}")
+            if (state.isArmed(a)) {
+                append(", next ${time(Schedule.nextTrigger(a, now).toInstant().toEpochMilli())}")
+                append(if (AlarmScheduler.isHeldByAndroid(context, a.id)) ", held by Android" else ", NOT HELD BY ANDROID")
+            }
+            appendLine()
+        }
+        appendLine()
+        appendLine("HISTORY (newest first)")
+        append(text(context).ifEmpty { "nothing recorded yet" })
+    }
+
+    /** One alarm without its label: "Alarm 3 06:30 Mon Tue, MATH MEDIUM x3, volume 80%". */
+    fun describe(a: Alarm): String {
+        val days = when {
+            a.isQuick -> "quick"
+            !a.repeats -> "once"
+            else -> DAYS.filterIndexed { i, _ -> a.repeatsOn(i) }.joinToString(" ")
+        }
+        val mode = when (a.mode) {
+            DismissMode.BASIC -> "BASIC"
+            DismissMode.MATH -> "MATH ${a.difficulty} x${a.mathProblems}"
+            DismissMode.SEQUENCE -> "SEQUENCE ${a.difficulty}"
+        }
+        return "Alarm ${a.id} %02d:%02d $days, $mode, volume ${a.volume}%%".format(a.hour, a.minute)
+    }
 
     /** Phone settings that decide whether an alarm can be heard. */
     fun conditions(context: Context): String {

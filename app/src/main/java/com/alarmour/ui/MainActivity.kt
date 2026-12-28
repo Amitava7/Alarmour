@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.NotificationManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -76,12 +78,16 @@ class MainActivity : Activity() {
     }
 
     private fun showHistory() {
-        val text = AlarmLog.text(this).ifEmpty { getString(R.string.history_empty) } +
-            "\n\n" + getString(R.string.history_now, AlarmLog.conditions(this))
+        val text = AlarmLog.report(this, AlarmStore.load(this))
         AlertDialog.Builder(this)
             .setTitle(R.string.history)
             .setMessage(text)
-            .setPositiveButton(R.string.share) { _, _ ->
+            .setPositiveButton(R.string.copy) { _, _ ->
+                // Android 13+ shows its own "copied" confirmation.
+                getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText(getString(R.string.history), text))
+            }
+            .setNeutralButton(R.string.share) { _, _ ->
                 startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
             }
             .setNegativeButton(R.string.close, null)

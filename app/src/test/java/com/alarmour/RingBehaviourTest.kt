@@ -1,8 +1,12 @@
 package com.alarmour
 
+import com.alarmour.alarm.AlarmLog
 import com.alarmour.alarm.MissedAlarms
 import com.alarmour.alarm.QuietWindow
 import com.alarmour.alarm.streamIndexFor
+import com.alarmour.model.Alarm
+import com.alarmour.model.Difficulty
+import com.alarmour.model.DismissMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,6 +50,12 @@ class RingBehaviourTest {
         assertTrue("may still be arriving", MissedAlarms.find(armed, due + MissedAlarms.GRACE_MS).isEmpty())
         assertEquals(mapOf(1 to due), MissedAlarms.find(armed, due + MissedAlarms.GRACE_MS + 1))
         assertTrue(MissedAlarms.find(emptyMap(), due).isEmpty())
+    }
+
+    @Test fun logDescribesAnAlarmWithoutItsPrivateLabel() {
+        val a = Alarm(3, 6, 5, "Doctor", days = 0b0000011, mode = DismissMode.MATH, difficulty = Difficulty.HARD, mathProblems = 2, volume = 70)
+        assertEquals("Alarm 3 06:05 Mon Tue, MATH HARD x2, volume 70%", AlarmLog.describe(a))
+        assertEquals("Alarm 3 06:05 once, BASIC, volume 70%", AlarmLog.describe(a.copy(days = 0, mode = DismissMode.BASIC)))
     }
 
     @Test fun volumePercentMapsOntoStreamSteps() {

@@ -143,6 +143,7 @@ class RingFlowTest {
             assertEquals(-1, RingService.ringingAlarmId)
         }
         ring()
+        Thread.sleep(4_000) // past the 3-second sound check
         tap("snooze")
         stopped()
         val snoozed = AlarmStore.load(context).quickAlarms().single()
@@ -156,6 +157,31 @@ class RingFlowTest {
         tap("dismiss")
         stopped()
         assertNull("used up after dismiss", AlarmStore.load(context).alarm(id))
+
+        // The log tells the whole story, in order.
+        val log = AlarmLog.text(context).lines().reversed().joinToString("\n")
+        val story = listOf(
+            "Alarm $id .* quick, BASIC, volume 80%: set for", "Android delivered alarm $id", "Alarm $id ringing",
+            "Sound check: .*playing yes", "Alarm $id stopped: snoozed", "Android delivered alarm $id", "Alarm $id stopped: turned off",
+        )
+        assertTrue("missing from the log:\n$log", Regex(story.joinToString("[\\s\\S]*")).containsMatchIn(log))
+    }
+
+    @Test fun alarmHistoryCanBeCopiedForDebugging() {
+        val state = AlarmStore.update(context) { AlarmState(listOf(Alarm(1, 6, 30, "Secret label", 0x1F))) }
+        AlarmScheduler.rearmAll(context, state)
+        context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        val menu = device.wait(Until.findObject(By.desc("More options")), 10_000)
+        assertNotNull("no menu", menu)
+        menu.click()
+        device.wait(Until.findObject(By.text("Alarm history")), 5_000).click()
+        assertNotNull("report not shown", device.wait(Until.findObject(By.textContains("held by Android")), 5_000))
+        screenshot("history")
+        val report = AlarmLog.report(context, state)
+        assertTrue(report, report.contains("Alarm 1 06:30 Mon Tue Wed Thu Fri, BASIC, volume 80%, on, next") && !report.contains("NOT HELD"))
+        assertFalse("labels stay private", report.contains("Secret label"))
+        device.findObject(By.res("android", "button1")).click() // Copy
+        assertTrue(device.wait(Until.gone(By.textContains("held by Android")), 5_000))
     }
 
     /** What a force stop leaves behind: alarms on in the app, nothing held by Android. */

@@ -32,6 +32,14 @@ class AlarmSound(private val context: Context, private val volumePercent: Int, p
     /** What is making the noise, for the alarm history. */
     val source: String get() = if (player != null) "alarm sound" else if (tone != null) "backup beep" else "NO SOUND, vibration only"
 
+    /** What the phone reports about the sound right now; "playing" but muted means a setting silenced it. */
+    fun check(): String {
+        val stream = AudioManager.STREAM_ALARM
+        val playing = runCatching { player?.isPlaying == true }.getOrDefault(false) || (tone != null && isPlaying)
+        return "$source, playing ${if (playing) "yes" else "NO"}, alarm volume ${audio.getStreamVolume(stream)}/" +
+            "${audio.getStreamMaxVolume(stream)}${if (audio.isStreamMute(stream)) ", MUTED" else ""}"
+    }
+
     private val beepLoop: Runnable = object : Runnable {
         override fun run() {
             val gen = tone ?: return
